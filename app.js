@@ -25,6 +25,7 @@ const waValido = w => /^3\d{9}$/.test(w);
 
 function traducir(err) {
   const m = (err && err.message || '').toLowerCase();
+  if (m.includes('email rate limit')) return 'Ya se enviaron varios correos en la última hora. Revisa tu bandeja (y spam) o inténtalo más tarde.';
   if (m.includes('rate') || m.includes('security purposes')) return 'Ya pediste un código hace poco. Espera un minuto e inténtalo de nuevo.';
   if (m.includes('expired') || m.includes('invalid') || m.includes('token')) return 'El código no es válido o ya venció. Pide uno nuevo.';
   if (m.includes('fetch') || m.includes('network')) return 'No hay conexión. Revisa tu internet e inténtalo de nuevo.';
