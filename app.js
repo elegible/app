@@ -1,0 +1,169 @@
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+// Llaves públicas: pueden ir en el navegador. La llave secreta NUNCA va aquí.
+const SB_URL = 'https://wveuoziiscxvokplnvjk.supabase.co';
+const SB_KEY = 'sb_publishable_h0h6-uE_0Z7mJTQfRugBcQ_FrS2HkIf';
+const DIAGNOSTICO_URL = 'https://elegible.github.io/elegible/';
+const WA_ELEGIBLE = '573001348259';
+const APERTURA = new Date(2027, 0, 25);
+
+const sb = createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const VISTAS = ['cargando', 'login', 'bienvenida', 'inicio', 'perfil'];
+
+let usuario = null, perfil = null;
+
+function ver(v) {
+  VISTAS.forEach(x => $('v-' + x).classList.toggle('hidden', x !== v));
+  $('nav').classList.toggle('hidden', !(v === 'inicio'));
+  window.scrollTo(0, 0);
+}
+function error(id, msg) { const e = $(id); e.textContent = msg; e.classList.toggle('hidden', !msg); }
+function ocupado(form, si) { form.querySelectorAll('button[type=submit]').forEach(b => b.disabled = si); }
+const waValido = w => /^3\d{9}$/.test(w);
+
+function traducir(err) {
+  const m = (err && err.message || '').toLowerCase();
+  if (m.includes('rate') || m.includes('security purposes')) return 'Ya pediste un código hace poco. Espera un minuto e inténtalo de nuevo.';
+  if (m.includes('expired') || m.includes('invalid') || m.includes('token')) return 'El código no es válido o ya venció. Pide uno nuevo.';
+  if (m.includes('fetch') || m.includes('network')) return 'No hay conexión. Revisa tu internet e inténtalo de nuevo.';
+  return 'Algo salió mal. Inténtalo de nuevo en un momento.';
+}
+
+// ---------- Login ----------
+let correoPendiente = '';
+$('f-correo').addEventListener('submit', async e => {
+  e.preventDefault();
+  const correo = $('correo').value.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) return error('e-correo', 'Escribe un correo válido.');
+  error('e-correo', ''); ocupado(e.target, true);
+  const { error: err } = await sb.auth.signInWithOtp({ email: correo, options: { shouldCreateUser: true } });
+  ocupado(e.target, false);
+  if (err) return error('e-correo', traducir(err));
+  correoPendiente = correo;
+  $('correo-enviado').textContent = correo;
+  $('f-correo').classList.add('hidden'); $('f-codigo').classList.remove('hidden');
+  $('codigo').focus();
+});
+$('f-codigo').addEventListener('submit', async e => {
+  e.preventDefault();
+  const token = $('codigo').value.replace(/\D/g, '');
+  if (token.length < 6) return error('e-codigo', 'Escribe el código completo que te llegó al correo.');
+  error('e-codigo', ''); ocupado(e.target, true);
+  const { error: err } = await sb.auth.verifyOtp({ email: correoPendiente, token, type: 'email' });
+  ocupado(e.target, false);
+  if (err) return error('e-codigo', traducir(err));
+  // onAuthStateChange se encarga de seguir
+});
+$('cambiar-correo').addEventListener('click', () => {
+  $('f-codigo').classList.add('hidden'); $('f-correo').classList.remove('hidden'); $('codigo').value = '';
+});
+['correo', 'codigo'].forEach(id => $(id).addEventListener('input', () => error('e-' + id, '')));
+
+// ---------- Datos del usuario ----------
+async function cargarPerfil() {
+  const { data, error: err } = await sb.from('perfiles').select('*').eq('id', usuario.id).maybeSingle();
+  if (err) throw err;
+  return data;
+}
+
+async function entrar() {
+  try {
+    perfil = await cargarPerfil();
+    if (!perfil || !perfil.nombre || !perfil.acepta_datos) {
+      $('b-nombre').value = perfil?.nombre || '';
+      $('b-wa').value = (perfil?.whatsapp || '').replace(/^57/, '');
+      return ver('bienvenida');
+    }
+    await pintarInicio();
+    ver('inicio');
+  } catch (err) {
+    console.warn(err);
+    $('v-cargando').innerHTML = '<p class="err">No pudimos cargar tu cuenta. Recarga la página.</p>';
+    ver('cargando');
+  }
+}
+
+$('f-bienvenida').addEventListener('submit', async e => {
+  e.preventDefault();
+  const nombre = $('b-nombre').value.trim(), wa = $('b-wa').value.replace(/\D/g, '');
+  if (!nombre) return error('e-bienvenida', 'Escribe tu nombre.');
+  if (!waValido(wa)) return error('e-bienvenida', 'Escribe tu celular de 10 dígitos, sin +57.');
+  if (!$('b-datos').checked) return error('e-bienvenida', 'Para continuar, autoriza el tratamiento de tus datos.');
+  error('e-bienvenida', ''); ocupado(e.target, true);
+  const { error: err } = await sb.from('perfiles').update({
+    nombre, whatsapp: '57' + wa, minutos_diarios: +$('b-min').value,
+    acepta_datos: true, acepta_whatsapp: $('b-wa-ok').checked
+  }).eq('id', usuario.id);
+  ocupado(e.target, false);
+  if (err) { console.warn(err); return error('e-bienvenida', traducir(err)); }
+  entrar();
+});
+
+// ---------- Inicio ----------
+async function pintarInicio() {
+  $('saludo').innerHTML = 'Hola, ' + esc(perfil.nombre.split(' ')[0]) + '<span class="dot">.</span>';
+  const dias = Math.max(0, Math.ceil((APERTURA - new Date()) / 864e5));
+  $('apertura').textContent = dias > 0 ? `La práctica diaria abre el 25 de enero de 2027 (faltan ${dias} días).` : 'Ya puedes empezar tu práctica diaria.';
+
+  const [{ data: subs }, { data: diag }] = await Promise.all([
+    sb.from('suscripciones').select('plan,estado,vence,convocatoria_id').eq('user_id', usuario.id).eq('estado', 'activa'),
+    sb.rpc('vincular_diagnostico')
+  ]);
+
+  const s = (subs || [])[0];
+  const wa = `https://wa.me/${WA_ELEGIBLE}?text=` + encodeURIComponent(`Hola Elegible, soy ${perfil.nombre} (${usuario.email}). Quiero activar mi plan.`);
+  $('c-plan').innerHTML = s
+    ? `<span class="pill">Plan ${esc(s.plan)} activo</span><p style="margin-top:10px">Tienes acceso hasta el <b>${new Date(s.vence + 'T00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })}</b>.</p>`
+    : `<h2>Aún no tienes un plan activo<span class="dot">.</span></h2>
+       <p class="muted">Si ya pagaste la preventa, escríbenos y activamos tu cuenta con este correo.</p>
+       <p><a class="btn" href="${wa}" target="_blank" rel="noopener">Activar mi plan por WhatsApp</a></p>
+       ${diag && diag.length ? '' : `<a class="btn ghost" href="${DIAGNOSTICO_URL}" target="_blank" rel="noopener">Hacer el diagnóstico gratis</a>`}`;
+
+  const d = (diag || [])[0];
+  if (d && d.puntaje_por_eje) {
+    const ejes = Object.entries(d.puntaje_por_eje).sort((a, b) => a[1] - b[1]);
+    $('c-diag').innerHTML = `<h2>Tu diagnóstico<span class="dot">.</span></h2>
+      <p class="muted small">Hecho el ${new Date(d.creado).toLocaleDateString('es-CO', { day: 'numeric', month: 'long' })}</p>
+      <div class="big">${Math.round(d.puntaje_total)}<span class="muted small" style="font-family:Archivo"> ${d.convocatoria_id === 'icfes-saber11' ? '/ 500' : '/ 100'}</span></div>
+      ${ejes.map(([k, v], i) => `<div class="row"><div class="lab"><span>${esc(k)}${i === 0 ? ' · <b>tu prioridad</b>' : ''}</span><span>${Math.round(v)}</span></div><div class="track"><i class="${v < 50 ? 'lo' : v < 70 ? 'mid' : ''}" style="width:${Math.max(v, 3)}%"></i></div></div>`).join('')}`;
+    $('c-diag').classList.remove('hidden');
+  } else $('c-diag').classList.add('hidden');
+}
+
+// ---------- Perfil ----------
+$('go-perfil').addEventListener('click', () => {
+  $('p-correo').textContent = 'Correo de acceso: ' + usuario.email;
+  $('p-nombre').value = perfil.nombre || '';
+  $('p-wa').value = (perfil.whatsapp || '').replace(/^57/, '');
+  $('p-min').value = String(perfil.minutos_diarios || 30);
+  $('p-wa-ok').checked = !!perfil.acepta_whatsapp;
+  error('e-perfil', ''); $('ok-perfil').classList.add('hidden');
+  ver('perfil');
+});
+$('f-perfil').addEventListener('submit', async e => {
+  e.preventDefault();
+  const nombre = $('p-nombre').value.trim(), wa = $('p-wa').value.replace(/\D/g, '');
+  if (!nombre) return error('e-perfil', 'Escribe tu nombre.');
+  if (!waValido(wa)) return error('e-perfil', 'Escribe tu celular de 10 dígitos, sin +57.');
+  error('e-perfil', ''); ocupado(e.target, true);
+  const cambios = { nombre, whatsapp: '57' + wa, minutos_diarios: +$('p-min').value, acepta_whatsapp: $('p-wa-ok').checked };
+  const { error: err } = await sb.from('perfiles').update(cambios).eq('id', usuario.id);
+  ocupado(e.target, false);
+  if (err) { console.warn(err); return error('e-perfil', traducir(err)); }
+  Object.assign(perfil, cambios);
+  $('ok-perfil').classList.remove('hidden');
+});
+$('volver').addEventListener('click', async () => { await pintarInicio(); ver('inicio'); });
+$('salir').addEventListener('click', async () => { await sb.auth.signOut(); });
+
+// ---------- Sesión ----------
+sb.auth.onAuthStateChange((evento, sesion) => {
+  const nuevo = sesion?.user || null;
+  if (nuevo && (!usuario || usuario.id !== nuevo.id)) { usuario = nuevo; setTimeout(entrar, 0); }
+  else if (!nuevo) { usuario = null; perfil = null; $('f-codigo').classList.add('hidden'); $('f-correo').classList.remove('hidden'); ver('login'); }
+});
+
+// App instalable (modo sin conexión básico)
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

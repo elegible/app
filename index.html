@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Elegible · Tu preparación</title>
+<meta name="description" content="Plataforma de preparación para concursos de méritos.">
+<meta name="theme-color" content="#1d5e4a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f3ec,#0f1f1a);--ink:light-dark(#17322a,#eef1ea);--soft:light-dark(#5d6b65,#a7b6af);--line:light-dark(#e2ddd1,#28443a);--pen:light-dark(#1d5e4a,#6fcaa6);--penbg:light-dark(#e6efe9,#173a2f);--dot:#f2b84b;--bad:light-dark(#b42318,#ff8a80);--card:light-dark(#fffdf8,#142a23);--onpen:light-dark(#ffffff,#0f1f1a)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif}
+.wrap{max-width:560px;margin:0 auto;padding:20px 18px 48px}
+h1,h2{font-family:"Young Serif",Georgia,serif;font-weight:400;color:var(--pen);line-height:1.1;margin:0 0 12px}
+h1{font-size:clamp(30px,7vw,40px)}h2{font-size:24px}
+p{margin:0 0 12px}
+.dot{color:var(--dot)}
+.muted{color:var(--soft)}.small{font-size:14px}
+.hidden{display:none!important}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+.brand{font-family:"Young Serif",Georgia,serif;font-size:26px;color:var(--pen);text-decoration:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin:0 0 16px}
+form{display:grid;gap:14px}
+label{display:grid;gap:6px;font-weight:600}
+input,select{font:inherit;font-size:16px;min-height:48px;padding:10px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%}
+input:focus-visible,select:focus-visible,.btn:focus-visible,.link:focus-visible{outline:3px solid var(--dot);outline-offset:2px}
+.check{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:14px}
+.check input{min-height:0;width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--pen)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:10px;border:0;background:var(--pen);color:var(--onpen);font:inherit;font-weight:600;cursor:pointer;text-decoration:none;width:100%}
+.btn.ghost{background:transparent;color:var(--pen);border:1.5px solid var(--pen)}
+.btn[disabled]{opacity:.6;cursor:wait}
+.link{background:none;border:0;color:var(--pen);font:inherit;font-weight:600;cursor:pointer;padding:6px 0;text-decoration:underline}
+.err{color:var(--bad);font-size:14px;margin:0}
+.ok{color:var(--pen);font-size:14px;margin:0}
+.code{letter-spacing:.4em;font-size:22px;text-align:center}
+.pill{display:inline-block;background:var(--penbg);color:var(--pen);border-radius:999px;padding:2px 12px;font-size:14px;font-weight:600}
+.row{margin:10px 0}.row .lab{display:flex;justify-content:space-between;font-size:15px;margin-bottom:4px}
+.track{height:12px;border-radius:6px;background:var(--line);overflow:hidden}.track i{display:block;height:100%;background:var(--pen)}
+.track i.lo{background:var(--bad)}.track i.mid{background:var(--dot)}
+.soon li{margin:6px 0}
+.big{font-family:"Young Serif",Georgia,serif;font-size:44px;color:var(--pen);line-height:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="./">Elegible<span class="dot">.</span></a>
+    <nav id="nav" class="hidden"><button class="link" id="go-perfil">Mi perfil</button></nav>
+  </header>
+
+  <main id="v-cargando"><p class="muted">Cargando…</p></main>
+
+  <!-- Login con código por correo -->
+  <main id="v-login" class="hidden">
+    <h1>Entra a tu preparación<span class="dot">.</span></h1>
+    <p class="muted">Sin contraseñas: te enviamos un código a tu correo.</p>
+    <div class="card">
+      <form id="f-correo" novalidate>
+        <label>Tu correo<input id="correo" type="email" autocomplete="email" inputmode="email" placeholder="nombre@correo.com"></label>
+        <p class="err hidden" id="e-correo" role="alert"></p>
+        <button class="btn" type="submit">Enviarme el código</button>
+      </form>
+      <form id="f-codigo" class="hidden" novalidate>
+        <p>Te enviamos un código a <b id="correo-enviado"></b>. Revisa también la carpeta de spam.</p>
+        <label>Código<input id="codigo" class="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="••••••"></label>
+        <p class="err hidden" id="e-codigo" role="alert"></p>
+        <button class="btn" type="submit">Entrar</button>
+        <button class="link" type="button" id="cambiar-correo">Usar otro correo</button>
+      </form>
+    </div>
+  </main>
+
+  <!-- Primer ingreso: completar datos -->
+  <main id="v-bienvenida" class="hidden">
+    <h1>Bienvenido a Elegible<span class="dot">.</span></h1>
+    <p class="muted">Cuéntanos un poco de ti para armar tu plan.</p>
+    <div class="card">
+      <form id="f-bienvenida" novalidate>
+        <label>Tu nombre<input id="b-nombre" autocomplete="given-name" maxlength="60"></label>
+        <label>Tu WhatsApp<input id="b-wa" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="300 123 4567"></label>
+        <label>¿Cuánto tiempo puedes estudiar al día?
+          <select id="b-min"><option value="20">20 minutos</option><option value="30" selected>30 minutos</option><option value="45">45 minutos</option><option value="60">1 hora</option><option value="90">1 hora y media o más</option></select>
+        </label>
+        <label class="check"><input type="checkbox" id="b-datos"><span>Autorizo a Elegible a tratar mis datos para prestarme el servicio de preparación, según la Ley 1581 de 2012.</span></label>
+        <label class="check"><input type="checkbox" id="b-wa-ok"><span>Quiero recibir por WhatsApp recordatorios y reportes de mi avance.</span></label>
+        <p class="err hidden" id="e-bienvenida" role="alert"></p>
+        <button class="btn" type="submit">Empezar</button>
+      </form>
+    </div>
+  </main>
+
+  <!-- Inicio -->
+  <main id="v-inicio" class="hidden">
+    <h1 id="saludo">Hola<span class="dot">.</span></h1>
+    <div class="card" id="c-plan"></div>
+    <div class="card hidden" id="c-diag"></div>
+    <div class="card">
+      <h2>Lo que viene<span class="dot">.</span></h2>
+      <p class="muted small" id="apertura"></p>
+      <ul class="soon">
+        <li><b>Práctica diaria</b>: preguntas según tus áreas débiles.</li>
+        <li><b>Simulacros</b> cronometrados con el formato real.</li>
+        <li><b>Tu progreso</b> por área, semana a semana.</li>
+      </ul>
+    </div>
+  </main>
+
+  <!-- Perfil -->
+  <main id="v-perfil" class="hidden">
+    <h1>Mi perfil<span class="dot">.</span></h1>
+    <div class="card">
+      <p class="muted small" id="p-correo"></p>
+      <form id="f-perfil" novalidate>
+        <label>Nombre<input id="p-nombre" maxlength="60"></label>
+        <label>WhatsApp<input id="p-wa" type="tel" inputmode="numeric" maxlength="10"></label>
+        <label>Tiempo de estudio diario
+          <select id="p-min"><option value="20">20 minutos</option><option value="30">30 minutos</option><option value="45">45 minutos</option><option value="60">1 hora</option><option value="90">1 hora y media o más</option></select>
+        </label>
+        <label class="check"><input type="checkbox" id="p-wa-ok"><span>Recibir recordatorios y reportes por WhatsApp.</span></label>
+        <p class="err hidden" id="e-perfil" role="alert"></p>
+        <p class="ok hidden" id="ok-perfil" role="status">Cambios guardados.</p>
+        <button class="btn" type="submit">Guardar</button>
+      </form>
+    </div>
+    <button class="btn ghost" id="volver">Volver al inicio</button>
+    <p style="margin-top:18px"><button class="link" id="salir">Cerrar sesión</button></p>
+  </main>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
