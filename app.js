@@ -158,6 +158,15 @@ $('f-perfil').addEventListener('submit', async e => {
 $('volver').addEventListener('click', async () => { await pintarInicio(); ver('inicio'); });
 $('salir').addEventListener('click', async () => { await sb.auth.signOut(); });
 
+// Si el enlace del correo venció o ya se usó, Supabase vuelve con el error en la URL
+try {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get('error')) {
+    error('e-correo', h.get('error_code') === 'otp_expired' ? 'El enlace venció o ya se usó. Pide uno nuevo.' : 'No pudimos iniciar sesión con ese enlace. Pide uno nuevo.');
+    history.replaceState(null, '', location.pathname);
+  }
+} catch (e) {}
+
 // ---------- Sesión ----------
 sb.auth.onAuthStateChange((evento, sesion) => {
   const nuevo = sesion?.user || null;
