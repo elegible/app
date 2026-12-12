@@ -44,6 +44,25 @@ input:focus-visible,select:focus-visible,.btn:focus-visible,.link:focus-visible{
 .track i.lo{background:var(--bad)}.track i.mid{background:var(--dot)}
 .soon li{margin:6px 0}
 .act{border-top:1px solid var(--line);padding:10px 0}.act:first-child{border-top:0}
+.wrap.ancho{max-width:1000px}
+.cab{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.acciones{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}.acciones .btn{width:auto}
+.fila{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}.fila .btn{width:auto}
+.tabla{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--soft);font-weight:600}
+tr.click{cursor:pointer}tr.click:hover{background:var(--penbg)}
+.funnel td:nth-child(2),.funnel td:nth-child(3){text-align:right;font-variant-numeric:tabular-nums}
+.bar{height:8px;background:var(--pen);border-radius:4px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.chip{background:var(--penbg);color:var(--pen);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:600}
+.chip.low{background:light-dark(#fbecea,#3a1d1a);color:var(--bad)}
+.e{border-top:1px solid var(--line);padding:12px 0}
+.e .a{font-size:12px;font-weight:700;color:var(--soft);text-transform:uppercase;letter-spacing:.03em}
+.e .q{margin:4px 0 8px}
+.e .mal{background:light-dark(#fbecea,#3a1d1a);color:var(--bad);border-radius:8px;padding:6px 10px;margin:4px 0}
+.e .bien{background:var(--penbg);color:var(--pen);border-radius:8px;padding:6px 10px;margin:4px 0}
 .big{font-family:"Young Serif",Georgia,serif;font-size:44px;color:var(--pen);line-height:1}
 </style>
 </head>
@@ -51,7 +70,7 @@ input:focus-visible,select:focus-visible,.btn:focus-visible,.link:focus-visible{
 <div class="wrap">
   <header>
     <a class="brand" href="./">Elegible<span class="dot">.</span></a>
-    <nav id="nav" class="hidden"><button class="link hidden" id="go-admin" style="margin-right:14px">Administrar</button><button class="link" id="go-perfil">Mi perfil</button></nav>
+    <nav id="nav" class="hidden"><button class="link hidden" id="go-admin" style="margin-right:14px">Panel</button><button class="link" id="go-perfil">Mi perfil</button></nav>
   </header>
 
   <main id="v-cargando"><p class="muted">Cargando…</p></main>
@@ -111,6 +130,32 @@ input:focus-visible,select:focus-visible,.btn:focus-visible,.link:focus-visible{
     </div>
   </main>
 
+  <!-- Panel de leads (administrador) -->
+  <main id="v-leads" class="hidden">
+    <div class="cab"><h1 style="margin:0">Panel<span class="dot">.</span></h1>
+      <div class="acciones"><button class="btn ghost" id="ir-activar">Activar un plan</button><button class="btn ghost" id="volver-leads">Inicio</button></div></div>
+    <p class="muted small">Leads de los diagnósticos gratis.</p>
+    <div class="card">
+      <h2>Buscar un lead<span class="dot">.</span></h2>
+      <form id="f-buscar" class="fila" novalidate>
+        <label style="flex:1">WhatsApp o nombre<input id="l-buscar" placeholder="Ej: 3124138901 o Jair"></label>
+        <button class="btn" type="submit">Ver errores</button>
+      </form>
+      <p class="err hidden" id="e-buscar" role="alert"></p>
+    </div>
+    <div class="card hidden" id="l-detalle"></div>
+    <div class="card">
+      <div class="cab"><h2 style="margin:0">Últimos diagnósticos<span class="dot">.</span></h2><button class="btn ghost" id="l-actualizar">Actualizar</button></div>
+      <p class="muted small">Toca una fila para ver sus errores.</p>
+      <div id="l-recientes"></div>
+    </div>
+    <div class="card">
+      <h2>Embudo · últimos 7 días<span class="dot">.</span></h2>
+      <p class="muted small">Personas distintas que llegaron a cada paso.</p>
+      <div id="l-embudo"></div>
+    </div>
+  </main>
+
   <!-- Administrador: activar planes a mano -->
   <main id="v-admin" class="hidden">
     <h1>Activar un plan<span class="dot">.</span></h1>
@@ -135,7 +180,7 @@ input:focus-visible,select:focus-visible,.btn:focus-visible,.link:focus-visible{
       <h2>Últimas activaciones<span class="dot">.</span></h2>
       <div id="a-lista" class="small"><p class="muted">Cargando…</p></div>
     </div>
-    <button class="btn ghost" id="volver-admin">Volver al inicio</button>
+    <button class="btn ghost" id="volver-admin">Volver al panel</button>
   </main>
 
   <!-- Perfil -->

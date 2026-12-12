@@ -1,4 +1,5 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { iniciarLeads } from './leads.js';
 
 // Llaves públicas: pueden ir en el navegador. La llave secreta NUNCA va aquí.
 const SB_URL = 'https://wveuoziiscxvokplnvjk.supabase.co';
@@ -10,7 +11,7 @@ const APERTURA = new Date(2027, 0, 25);
 const sb = createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const VISTAS = ['cargando', 'login', 'bienvenida', 'inicio', 'perfil', 'admin'];
+const VISTAS = ['cargando', 'login', 'bienvenida', 'inicio', 'perfil', 'admin', 'leads'];
 const PLANES = { fundador: 'Fundador', basico: 'Básico', premium: 'Premium' };
 
 let usuario = null, perfil = null;
@@ -20,6 +21,7 @@ try { if (location.hash === '#admin') { localStorage.setItem('elegible-ir-admin'
 function ver(v) {
   VISTAS.forEach(x => $('v-' + x).classList.toggle('hidden', x !== v));
   $('nav').classList.toggle('hidden', !(v === 'inicio'));
+  document.querySelector('.wrap').classList.toggle('ancho', v === 'leads');
   window.scrollTo(0, 0);
 }
 function error(id, msg) { const e = $(id); e.textContent = msg; e.classList.toggle('hidden', !msg); }
@@ -85,7 +87,7 @@ async function entrar() {
     try { irAdmin = localStorage.getItem('elegible-ir-admin') === '1'; localStorage.removeItem('elegible-ir-admin'); } catch (e) {}
     await pintarInicio();
     ver('inicio');
-    if (irAdmin && perfil.rol === 'admin') $('go-admin').click();
+    if (irAdmin && perfil.rol === 'admin') abrirPanel();
   } catch (err) {
     console.warn(err);
     $('v-cargando').innerHTML = '<p class="err">No pudimos cargar tu cuenta. Recarga la página.</p>';
@@ -184,7 +186,11 @@ async function pintarActivaciones() {
     <span class="muted">${esc(PLANES[a.plan] || a.plan)} · ${a.convocatoria_id === 'icfes-saber11' ? 'Saber 11' : 'Procuraduría'} · hasta ${fecha(a.vence)}${a.referencia_pago ? ' · ref. ' + esc(a.referencia_pago) : ''}</span><br>
     <span class="muted">Activado el ${fecha(a.creado)}</span></div>`).join('') : '<p class="muted">Aún no hay activaciones.</p>';
 }
-$('go-admin').addEventListener('click', () => {
+let abrirLeads = null;
+function abrirPanel() { if (!abrirLeads) abrirLeads = iniciarLeads(sb, $, esc); ver('leads'); abrirLeads(); }
+$('go-admin').addEventListener('click', abrirPanel);
+$('volver-leads').addEventListener('click', async () => { await pintarInicio(); ver('inicio'); });
+$('ir-activar').addEventListener('click', () => {
   const d = new Date(); d.setMonth(d.getMonth() + 6);
   if (!$('a-vence').value) $('a-vence').value = d.toISOString().slice(0, 10);
   error('e-admin', ''); $('ok-admin').classList.add('hidden');
@@ -205,7 +211,7 @@ $('f-admin').addEventListener('submit', async e => {
   $('a-correo').value = ''; $('a-ref').value = '';
   pintarActivaciones();
 });
-$('volver-admin').addEventListener('click', async () => { await pintarInicio(); ver('inicio'); });
+$('volver-admin').addEventListener('click', abrirPanel);
 
 // ---------- Sesión ----------
 sb.auth.onAuthStateChange((evento, sesion) => {
