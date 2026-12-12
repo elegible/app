@@ -10,7 +10,8 @@ const APERTURA = new Date(2027, 0, 25);
 const sb = createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const VISTAS = ['cargando', 'login', 'bienvenida', 'inicio', 'perfil'];
+const VISTAS = ['cargando', 'login', 'bienvenida', 'inicio', 'perfil', 'admin'];
+const PLANES = { fundador: 'Fundador', basico: 'Básico', premium: 'Premium' };
 
 let usuario = null, perfil = null;
 
@@ -77,6 +78,7 @@ async function entrar() {
       $('b-wa').value = (perfil?.whatsapp || '').replace(/^57/, '');
       return ver('bienvenida');
     }
+    $('go-admin').classList.toggle('hidden', perfil.rol !== 'admin');
     await pintarInicio();
     ver('inicio');
   } catch (err) {
@@ -116,7 +118,7 @@ async function pintarInicio() {
   const s = (subs || [])[0];
   const wa = `https://wa.me/${WA_ELEGIBLE}?text=` + encodeURIComponent(`Hola Elegible, soy ${perfil.nombre} (${usuario.email}). Quiero activar mi plan.`);
   $('c-plan').innerHTML = s
-    ? `<span class="pill">Plan ${esc(s.plan)} activo</span><p style="margin-top:10px">Tienes acceso hasta el <b>${new Date(s.vence + 'T00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })}</b>.</p>`
+    ? `<span class="pill">Plan ${esc(PLANES[s.plan] || s.plan)} activo</span><p style="margin-top:10px">Tienes acceso hasta el <b>${new Date(s.vence + 'T00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })}</b>.</p>`
     : `<h2>Aún no tienes un plan activo<span class="dot">.</span></h2>
        <p class="muted">Si ya pagaste la preventa, escríbenos y activamos tu cuenta con este correo.</p>
        <p><a class="btn" href="${wa}" target="_blank" rel="noopener">Activar mi plan por WhatsApp</a></p>
@@ -167,6 +169,38 @@ try {
     history.replaceState(null, '', location.pathname);
   }
 } catch (e) {}
+
+// ---------- Administrador ----------
+const fecha = d => new Date(d + (String(d).length === 10 ? 'T00:00' : '')).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' });
+async function pintarActivaciones() {
+  const { data, error: err } = await sb.rpc('admin_ultimas');
+  if (err) { $('a-lista').innerHTML = '<p class="err">No se pudo cargar la lista.</p>'; return; }
+  $('a-lista').innerHTML = data.length ? data.map(a => `<div class="act"><b>${esc(a.nombre || a.correo)}</b> · ${esc(a.correo)}<br>
+    <span class="muted">${esc(PLANES[a.plan] || a.plan)} · ${a.convocatoria_id === 'icfes-saber11' ? 'Saber 11' : 'Procuraduría'} · hasta ${fecha(a.vence)}${a.referencia_pago ? ' · ref. ' + esc(a.referencia_pago) : ''}</span><br>
+    <span class="muted">Activado el ${fecha(a.creado)}</span></div>`).join('') : '<p class="muted">Aún no hay activaciones.</p>';
+}
+$('go-admin').addEventListener('click', () => {
+  const d = new Date(); d.setMonth(d.getMonth() + 6);
+  if (!$('a-vence').value) $('a-vence').value = d.toISOString().slice(0, 10);
+  error('e-admin', ''); $('ok-admin').classList.add('hidden');
+  ver('admin'); pintarActivaciones();
+});
+$('f-admin').addEventListener('submit', async e => {
+  e.preventDefault();
+  const correo = $('a-correo').value.trim().toLowerCase(), vence = $('a-vence').value;
+  $('ok-admin').classList.add('hidden');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) return error('e-admin', 'Escribe el correo del comprador.');
+  if (!vence) return error('e-admin', 'Elige hasta qué fecha tendrá acceso.');
+  error('e-admin', ''); ocupado(e.target, true);
+  const { data, error: err } = await sb.rpc('admin_activar', { p_correo: correo, p_convocatoria: $('a-conv').value, p_plan: $('a-plan').value, p_vence: vence, p_referencia: $('a-ref').value });
+  ocupado(e.target, false);
+  if (err) return error('e-admin', err.message && !/fetch|network/i.test(err.message) ? err.message : traducir(err));
+  $('ok-admin').textContent = `Listo: plan activado para ${data}. Avísale que vuelva a abrir la app.`;
+  $('ok-admin').classList.remove('hidden');
+  $('a-correo').value = ''; $('a-ref').value = '';
+  pintarActivaciones();
+});
+$('volver-admin').addEventListener('click', async () => { await pintarInicio(); ver('inicio'); });
 
 // ---------- Sesión ----------
 sb.auth.onAuthStateChange((evento, sesion) => {
