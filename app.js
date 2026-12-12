@@ -14,6 +14,8 @@ const VISTAS = ['cargando', 'login', 'bienvenida', 'inicio', 'perfil', 'admin'];
 const PLANES = { fundador: 'Fundador', basico: 'Básico', premium: 'Premium' };
 
 let usuario = null, perfil = null;
+// Acceso directo a la administración: admin.html o la dirección terminada en #admin
+try { if (location.hash === '#admin') { localStorage.setItem('elegible-ir-admin', '1'); history.replaceState(null, '', location.pathname); } } catch (e) {}
 
 function ver(v) {
   VISTAS.forEach(x => $('v-' + x).classList.toggle('hidden', x !== v));
@@ -79,8 +81,11 @@ async function entrar() {
       return ver('bienvenida');
     }
     $('go-admin').classList.toggle('hidden', perfil.rol !== 'admin');
+    let irAdmin = false;
+    try { irAdmin = localStorage.getItem('elegible-ir-admin') === '1'; localStorage.removeItem('elegible-ir-admin'); } catch (e) {}
     await pintarInicio();
     ver('inicio');
+    if (irAdmin && perfil.rol === 'admin') $('go-admin').click();
   } catch (err) {
     console.warn(err);
     $('v-cargando').innerHTML = '<p class="err">No pudimos cargar tu cuenta. Recarga la página.</p>';
