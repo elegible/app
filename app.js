@@ -38,7 +38,7 @@ $('f-correo').addEventListener('submit', async e => {
   const correo = $('correo').value.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) return error('e-correo', 'Escribe un correo válido.');
   error('e-correo', ''); ocupado(e.target, true);
-  const { error: err } = await sb.auth.signInWithOtp({ email: correo, options: { shouldCreateUser: true } });
+  const { error: err } = await sb.auth.signInWithOtp({ email: correo, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } });
   ocupado(e.target, false);
   if (err) return error('e-correo', traducir(err));
   correoPendiente = correo;
