@@ -1,5 +1,5 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-import { iniciarLeads } from './leads.js';
+import { iniciarLeads } from './leads.js?v=5';
 
 // Llaves públicas: pueden ir en el navegador. La llave secreta NUNCA va aquí.
 const SB_URL = 'https://wveuoziiscxvokplnvjk.supabase.co';
