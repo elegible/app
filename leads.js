@@ -34,13 +34,94 @@ export function iniciarLeads(sb, $, esc) {
     const { data, error } = await sb.from('diagnosticos').select('*').order('creado', { ascending: false }).limit(300);
     if (error) { console.warn(error); $('l-recientes').innerHTML = errorLectura; return; }
     CACHE = data || [];
+    seguimiento();
     if (!CACHE.length) { $('l-recientes').innerHTML = '<p class="muted">Todavía no hay diagnósticos guardados.</p>'; return; }
-    $('l-recientes').innerHTML = '<div class="tabla"><table><thead><tr><th>Fecha</th><th>Nombre</th><th>WhatsApp</th><th>Diagnóstico</th><th>Puntaje</th><th>Área más baja</th></tr></thead><tbody>' +
+    $('l-recientes').innerHTML = '<div class="tabla"><table><thead><tr><th>Fecha</th><th>Nombre</th><th>WhatsApp</th><th>Diagnóstico</th><th>Puntaje</th><th>Área más baja</th><th>Seguimiento</th></tr></thead><tbody>' +
       CACHE.slice(0, 40).map((r, k) => {
         const x = json(r.respuestas), detalle = r.convocatoria_id === 'icfes-saber11' ? 'Saber 11 · cal. ' + (x.calendario || '') : (x.cargo || '').split(' · ')[0];
-        return `<tr class="click" data-k="${k}"><td>${esc(fmtF(r.creado))}</td><td>${esc(r.nombre)}</td><td>${esc(r.whatsapp)}</td><td>${esc(detalle)}</td><td><b>${esc(Math.round(r.puntaje_total))}</b></td><td>${esc(masBaja(json(r.puntaje_por_eje)))}</td></tr>`;
+        return `<tr class="click" data-k="${k}"><td>${esc(fmtF(r.creado))}</td><td>${esc(r.nombre)}</td><td>${esc(r.whatsapp)}</td><td>${esc(detalle)}</td><td><b>${esc(Math.round(r.puntaje_total))}</b></td><td>${esc(masBaja(json(r.puntaje_por_eje)))}</td><td>${r.contactado_en ? '<span class="hecho">Contactado</span>' : '<span class="espera">Pendiente</span>'}</td></tr>`;
       }).join('') + '</tbody></table></div>';
     $('l-recientes').querySelectorAll('tr.click').forEach(tr => tr.addEventListener('click', () => mostrar([CACHE[+tr.dataset.k]])));
+  }
+
+  // ---------- Seguimiento: a quién escribirle hoy ----------
+  const masAlta = ej => { const ks = Object.keys(ej); return ks.length ? ks.reduce((a, b) => ej[b] > ej[a] ? b : a) : ''; };
+  const digitos = r => String(r.whatsapp || '').replace(/\D/g, '');
+  const waNum = d => d.length === 10 ? '57' + d : d;   // celulares de Colombia sin indicativo
+  const hace = f => {
+    const h = Math.floor((Date.now() - new Date(f)) / 36e5);
+    return h < 1 ? 'hace menos de 1 hora' : h < 24 ? 'hace ' + h + (h === 1 ? ' hora' : ' horas') : 'hace ' + Math.floor(h / 24) + (h < 48 ? ' día' : ' días');
+  };
+
+  function mensaje(r) {
+    const ej = json(r.puntaje_por_eje), icfes = r.convocatoria_id === 'icfes-saber11';
+    const nombre = String(r.nombre || '').trim().split(/\s+/)[0] || '';
+    const alta = masAlta(ej), baja = masBaja(ej);
+    let t = `Hola ${nombre} 👋 Te escribo de Elegible con el resultado de tu diagnóstico${icfes ? ' Saber 11' : ' para el concurso de la Procuraduría'}.\n\n`;
+    t += `Obtuviste ${Math.round(r.puntaje_total)} de ${icfes ? 500 : 100}.`;
+    if (alta && baja && alta !== baja) t += ` Tu área más fuerte es ${alta} y la que más debes reforzar es ${baja}.`;
+    t += icfes ? '\n\n' : '\n\nRecuerda que la prueba de conocimientos es eliminatoria, así que vale la pena enfocar el estudio en lo que más te cuesta.\n\n';
+    t += '¿Quieres que te muestre en 5 minutos cómo sería tu plan de estudio con Elegible?';
+    return t;
+  }
+
+  // Agrupa por número de WhatsApp: una persona puede tener varios diagnósticos.
+  function grupos() {
+    const g = new Map();
+    CACHE.forEach(r => { const k = digitos(r) || r.id; if (!g.has(k)) g.set(k, []); g.get(k).push(r); });
+    return [...g.values()];   // cada grupo viene del más reciente al más antiguo
+  }
+
+  function seguimiento() {
+    const caja = $('l-seguimiento');
+    const todos = grupos();
+    const pend = todos.filter(rs => rs.some(r => !r.contactado_en))
+      .sort((a, b) => new Date(a[0].creado) - new Date(b[0].creado));
+    const hechos = todos.filter(rs => rs.every(r => r.contactado_en))
+      .sort((a, b) => new Date(b[0].contactado_en) - new Date(a[0].contactado_en));
+    $('l-pend-n').textContent = pend.length ? pend.length + ' pendiente' + (pend.length === 1 ? '' : 's') : 'al día';
+
+    let h = pend.length ? '' : '<p class="muted">No tienes a nadie esperando respuesta. 🎉</p>';
+    h += pend.map((rs, k) => {
+      const r = rs[0], d = digitos(r), ej = json(r.puntaje_por_eje);
+      const wa = d ? `https://wa.me/${esc(waNum(d))}?text=${encodeURIComponent(mensaje(r))}` : '';
+      return `<div class="seg"><div class="quien"><b>${esc(r.nombre)}</b> · ${esc(Math.round(r.puntaje_total))} puntos${masBaja(ej) ? ' · reforzar ' + esc(masBaja(ej)) : ''}
+          <div class="muted small">${esc(r.whatsapp || 'sin WhatsApp')} · <span class="espera">${esc(hace(r.creado))}</span>${rs.length > 1 ? ' · ' + rs.length + ' diagnósticos' : ''}</div></div>
+        <div class="acciones">${wa ? `<a class="btn" target="_blank" rel="noopener" href="${wa}" data-p="${k}">Escribir por WhatsApp</a>` : ''}
+          <button class="btn ghost" type="button" data-hecho="${k}">Marcar contactado</button>
+          <button class="btn ghost" type="button" data-ver="${k}">Ver errores</button></div></div>`;
+    }).join('');
+    if (hechos.length) {
+      h += `<details class="contactados"><summary>Ya contactados (${hechos.length})</summary>` +
+        hechos.slice(0, 30).map((rs, k) => `<div class="seg"><div class="quien">${esc(rs[0].nombre)} <span class="muted small">· contactado ${esc(fmtF(rs[0].contactado_en))}</span></div>
+          <div class="acciones"><button class="btn ghost" type="button" data-deshacer="${k}">Deshacer</button></div></div>`).join('') + '</details>';
+    }
+    h += '<p class="err hidden" id="e-seg" role="alert"></p>';
+    caja.innerHTML = h;
+
+    const marcar = async (rs, si, btn) => {
+      btn.disabled = true;
+      const ids = rs.filter(r => si ? !r.contactado_en : r.contactado_en).map(r => r.id);
+      for (const id of ids) {
+        const { data, error } = await sb.rpc('admin_marcar_contactado', { p_id: id, p_contactado: si });
+        if (error) {
+          console.warn(error); btn.disabled = false;
+          const e = $('e-seg');
+          e.textContent = /function|admin_marcar_contactado|schema cache/i.test(error.message || '')
+            ? 'Falta ejecutar en Supabase el SQL del paso 5d (seguimiento).' : 'No se pudo guardar. Revisa la conexión e intenta de nuevo.';
+          e.classList.remove('hidden'); return;
+        }
+        const r = CACHE.find(x => x.id === id); if (r) r.contactado_en = data;
+      }
+      recientes();
+    };
+    caja.querySelectorAll('[data-hecho]').forEach(b => b.addEventListener('click', () => marcar(pend[+b.dataset.hecho], true, b)));
+    caja.querySelectorAll('[data-deshacer]').forEach(b => b.addEventListener('click', () => marcar(hechos[+b.dataset.deshacer], false, b)));
+    caja.querySelectorAll('[data-ver]').forEach(b => b.addEventListener('click', () => mostrar(pend[+b.dataset.ver])));
+    // Al abrir WhatsApp, el botón de marcar queda resaltado para no olvidarlo.
+    caja.querySelectorAll('a[data-p]').forEach(a => a.addEventListener('click', () => {
+      const b = caja.querySelector(`[data-hecho="${a.dataset.p}"]`); if (b) { b.classList.remove('ghost'); b.textContent = '¿Ya le escribiste? Marcar contactado'; }
+    }));
   }
 
   function textoErrores(r, errs) {

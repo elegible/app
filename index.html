@@ -62,6 +62,11 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--penbg)}
 .e .a{font-size:12px;font-weight:700;color:var(--soft);text-transform:uppercase;letter-spacing:.03em}
 .e .q{margin:4px 0 8px}
 .e .mal{background:light-dark(#fbecea,#3a1d1a);color:var(--bad);border-radius:8px;padding:6px 10px;margin:4px 0}
+.seg{border-top:1px solid var(--line);padding:12px 0;display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.seg .acciones{margin:0}.seg .quien{min-width:200px;flex:1}
+.espera{font-size:12px;font-weight:700;color:var(--bad)}
+.hecho{color:var(--pen);font-weight:600}
+details.contactados summary{cursor:pointer;color:var(--soft);font-size:14px;margin-top:12px}
 .e .bien{background:var(--penbg);color:var(--pen);border-radius:8px;padding:6px 10px;margin:4px 0}
 .big{font-family:"Young Serif",Georgia,serif;font-size:44px;color:var(--pen);line-height:1}
 </style>
@@ -135,6 +140,11 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--penbg)}
     <div class="cab"><h1 style="margin:0">Panel<span class="dot">.</span></h1>
       <div class="acciones"><button class="btn ghost" id="ir-activar">Activar un plan</button><button class="btn ghost" id="volver-leads">Inicio</button></div></div>
     <p class="muted small">Leads de los diagnósticos gratis.</p>
+    <div class="card" id="c-seguimiento">
+      <h2>Por contactar<span class="dot">.</span> <span class="chip" id="l-pend-n"></span></h2>
+      <p class="muted small">Personas que hicieron el diagnóstico y todavía no recibieron su resultado por WhatsApp. Las que llevan más tiempo esperando van primero.</p>
+      <div id="l-seguimiento"><p class="muted">Cargando…</p></div>
+    </div>
     <div class="card">
       <h2>Buscar un lead<span class="dot">.</span></h2>
       <form id="f-buscar" class="fila" novalidate>
