@@ -46,6 +46,7 @@ export function iniciarLeads(sb, $, esc) {
 
   // ---------- Seguimiento: a quién escribirle hoy ----------
   const masAlta = ej => { const ks = Object.keys(ej); return ks.length ? ks.reduce((a, b) => ej[b] > ej[a] ? b : a) : ''; };
+  const nombreDe = r => String(r.nombre || '').trim().split(/\s+/)[0] || '';
   const digitos = r => String(r.whatsapp || '').replace(/\D/g, '');
   const waNum = d => d.length === 10 ? '57' + d : d;   // celulares de Colombia sin indicativo
   const hace = f => {
@@ -55,7 +56,7 @@ export function iniciarLeads(sb, $, esc) {
 
   function mensaje(r) {
     const ej = json(r.puntaje_por_eje), icfes = r.convocatoria_id === 'icfes-saber11';
-    const nombre = String(r.nombre || '').trim().split(/\s+/)[0] || '';
+    const nombre = nombreDe(r);
     const alta = masAlta(ej), baja = masBaja(ej);
     let t = `Hola ${nombre} 👋 Te escribo de Elegible con el resultado de tu diagnóstico${icfes ? ' Saber 11' : ' para el concurso de la Procuraduría'}.\n\n`;
     t += `Obtuviste ${Math.round(r.puntaje_total)} de ${icfes ? 500 : 100}.`;
@@ -64,6 +65,28 @@ export function iniciarLeads(sb, $, esc) {
     t += '¿Quieres que te muestre en 5 minutos cómo sería tu plan de estudio con Elegible?';
     return t;
   }
+
+  // ---------- Mensajes de cierre (después de enviar el resultado y el plan) ----------
+  const PRECIO = 'COP 99.000', PRECIO_NORMAL = 'COP 149.000';
+  const linkPago = () => { try { return (localStorage.getItem('elegible-link-pago') || '').trim(); } catch (e) { return ''; } };
+  const lineaPago = () => linkPago() ? `Aquí está tu enlace de pago: ${linkPago()}` : '¿Te reenvío el enlace de pago?';
+  const SEGUIR = [
+    ['amable', 'Recordatorio amable', r => {
+      const baja = masBaja(json(r.puntaje_por_eje));
+      return `Hola ${nombreDe(r)} 👋 ¿Cómo vas con el plan de la semana 1 que te envié?\n\n` +
+        (baja ? `Te lo armé pensando en tu resultado: tu área para reforzar es ${baja}, y ahí es donde más puntos puedes ganar antes de la prueba eliminatoria.\n\n` : '') +
+        'Si tienes alguna duda sobre cómo funciona Elegible o sobre el pago, escríbeme y te la resuelvo por aquí. 🙌';
+    }],
+    ['valor', 'Mostrar el valor', r =>
+      `Hola ${nombreDe(r)}, te escribo para no dejar pasar tu preparación 💪\n\nCon Elegible tienes:\n✅ Simulacros tipo concurso\n✅ Tutor IA que te explica cada error\n✅ Plan de estudio semanal según tu resultado (${Math.round(r.puntaje_total)}/${r.convocatoria_id === 'icfes-saber11' ? 500 : 100})\n\n` +
+      `El precio fundador es ${PRECIO} (después será ${PRECIO_NORMAL}) y la plataforma abre el 25 de enero. Si te inscribes ahora, llegas con todo listo para empezar ese día.\n\n${lineaPago()}\n¿Te ayudo con algo para que puedas inscribirte hoy?`],
+    ['ultimo', 'Último llamado', r =>
+      `Hola ${nombreDe(r)} 🙂 Último recordatorio de mi parte sobre la preventa de Elegible.\n\nEl precio fundador de ${PRECIO} es solo para las primeras 100 personas; después pasa a ${PRECIO_NORMAL}.\n\n` +
+      `Si este no es el momento, no hay problema: me dices y no te escribo más.${linkPago() ? ' Y si quieres asegurar tu cupo, este es el enlace: ' + linkPago() : ' Y si quieres asegurar tu cupo, respóndeme y te envío el enlace de pago.'}\n\n¡Mucho éxito en el concurso! 🍀`]
+  ];
+  // Registro de qué recordatorio se envió y cuándo (se guarda en este dispositivo).
+  const enviados = () => { try { return JSON.parse(localStorage.getItem('elegible-seguimiento') || '{}'); } catch (e) { return {}; } };
+  const anotar = (id, k) => { try { const e = enviados(); (e[id] = e[id] || {})[k] = new Date().toISOString(); localStorage.setItem('elegible-seguimiento', JSON.stringify(e)); } catch (e) {} };
 
   // Agrupa por número de WhatsApp: una persona puede tener varios diagnósticos.
   function grupos() {
@@ -92,9 +115,21 @@ export function iniciarLeads(sb, $, esc) {
           <button class="btn ghost" type="button" data-ver="${k}">Ver errores</button></div></div>`;
     }).join('');
     if (hechos.length) {
-      h += `<details class="contactados"><summary>Ya contactados (${hechos.length})</summary>` +
-        hechos.slice(0, 30).map((rs, k) => `<div class="seg"><div class="quien">${esc(rs[0].nombre)} <span class="muted small">· contactado ${esc(fmtF(rs[0].contactado_en))}</span></div>
-          <div class="acciones"><button class="btn ghost" type="button" data-deshacer="${k}">Deshacer</button></div></div>`).join('') + '</details>';
+      const env = enviados();
+      h += `<h3 style="margin:22px 0 4px">En seguimiento<span class="dot">.</span> <span class="chip">${hechos.length}</span></h3>
+        <p class="muted small" style="margin:0">Ya recibieron su resultado. Envía los recordatorios en orden: amable hoy, valor a los 2 días y último llamado a los 4.</p>
+        <form id="f-pago" class="fila" style="margin:10px 0" novalidate><label style="flex:1">Enlace de pago (se incluye en los mensajes)<input id="l-pago" placeholder="https://checkout.wompi.co/l/..." value="${esc(linkPago())}"></label><button class="btn ghost" type="submit">Guardar</button></form>` +
+        hechos.slice(0, 40).map((rs, k) => {
+          const r = rs[0], d = digitos(r), log = env[r.id] || {};
+          const botones = SEGUIR.map(([clave, titulo, fn]) => {
+            const f = log[clave];
+            return d ? `<a class="btn${f ? ' ghost' : ''}" target="_blank" rel="noopener" data-s="${k}" data-c="${clave}" href="https://wa.me/${esc(waNum(d))}?text=${encodeURIComponent(fn(r))}">${f ? '✓ ' : ''}${titulo}</a>` : '';
+          }).join('');
+          const ult = SEGUIR.map(([c, t]) => log[c] ? t.toLowerCase() + ' ' + fmtF(log[c]) : '').filter(Boolean).pop();
+          return `<div class="seg"><div class="quien"><b>${esc(r.nombre)}</b> · ${esc(Math.round(r.puntaje_total))} puntos
+              <div class="muted small">contactado ${esc(hace(r.contactado_en))}${ult ? ' · último: ' + esc(ult) : ''}</div></div>
+            <div class="acciones">${botones}<button class="btn ghost" type="button" data-deshacer="${k}">Deshacer</button></div></div>`;
+        }).join('');
     }
     h += '<p class="err hidden" id="e-seg" role="alert"></p>';
     caja.innerHTML = h;
@@ -116,6 +151,15 @@ export function iniciarLeads(sb, $, esc) {
       recientes();
     };
     caja.querySelectorAll('[data-hecho]').forEach(b => b.addEventListener('click', () => marcar(pend[+b.dataset.hecho], true, b)));
+    caja.querySelectorAll('a[data-s]').forEach(a => a.addEventListener('click', () => {
+      anotar(hechos[+a.dataset.s][0].id, a.dataset.c); setTimeout(seguimiento, 300);
+    }));
+    const fp = $('f-pago');
+    if (fp) fp.addEventListener('submit', e => {
+      e.preventDefault();
+      try { localStorage.setItem('elegible-link-pago', $('l-pago').value.trim()); } catch (er) {}
+      seguimiento();
+    });
     caja.querySelectorAll('[data-deshacer]').forEach(b => b.addEventListener('click', () => marcar(hechos[+b.dataset.deshacer], false, b)));
     caja.querySelectorAll('[data-ver]').forEach(b => b.addEventListener('click', () => mostrar(pend[+b.dataset.ver])));
     // Al abrir WhatsApp, el botón de marcar queda resaltado para no olvidarlo.
