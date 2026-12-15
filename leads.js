@@ -196,16 +196,17 @@ export function iniciarLeads(sb, $, esc) {
   async function embudo() {
     $('l-embudo').innerHTML = '<p class="muted">Cargando…</p>';
     const desde = new Date(Date.now() - 7 * 864e5).toISOString();
-    const { data, error } = await sb.from('eventos').select('tipo,sesion,pregunta,src').gte('creado', desde).limit(50000);
+    const { data, error } = await sb.from('eventos').select('tipo,sesion,pregunta,src,cargo,puntaje,creado').gte('creado', desde).limit(50000);
     if (error) { console.warn(error); $('l-embudo').innerHTML = errorLectura; return; }
-    const set = {}, src = {};
-    (data || []).forEach(e => {
+    rapidos((data || []).filter(e => e.tipo === 'wa_rapido'));
+    const fs = $('l-fsrc').value, set = {}, src = {};
+    (data || []).filter(e => !fs || (e.src || 'directo') === fs).forEach(e => {
       const k = e.tipo === 'avance' ? 'avance' + e.pregunta : e.tipo;
       (set[k] = set[k] || new Set()).add(e.sesion);
       if (e.tipo === 'visita') { const s = e.src || 'directo'; (src[s] = src[s] || new Set()).add(e.sesion); }
     });
     const base = set.visita ? set.visita.size : 0;
-    if (!base) { $('l-embudo').innerHTML = '<p class="muted">Sin visitas registradas en los últimos 7 días.</p>'; return; }
+    if (!base) { $('l-embudo').innerHTML = '<p class="muted">Sin visitas registradas en los últimos 7 días' + (fs ? ' para esta fuente' : '') + '.</p>'; return; }
     $('l-embudo').innerHTML = '<div class="tabla"><table class="funnel"><thead><tr><th>Paso</th><th>Personas</th><th>% visitas</th><th style="width:30%"></th></tr></thead><tbody>' +
       PASOS.map(([k, t]) => { const n = set[k] ? set[k].size : 0, p = Math.round(n / base * 100); return `<tr><td>${t}</td><td><b>${n}</b></td><td>${p}%</td><td><div class="bar" style="width:${Math.max(p, 1)}%"></div></td></tr>`; }).join('') +
       '</tbody></table></div><p class="muted small" style="margin-top:10px">Origen de las visitas: ' +
@@ -223,6 +224,16 @@ export function iniciarLeads(sb, $, esc) {
     if (!data.length) { err.textContent = 'No encontré diagnósticos con ese dato.'; err.classList.remove('hidden'); $('l-detalle').classList.add('hidden'); return; }
     mostrar(data);
   });
+  // Quienes pidieron el puntaje rápido por WhatsApp: no dejan fila en diagnosticos, solo el evento.
+  function rapidos(rows) {
+    rows.sort((a, b) => String(b.creado).localeCompare(String(a.creado)));
+    const vistos = new Set(), u = rows.filter(e => !vistos.has(e.sesion) && vistos.add(e.sesion));
+    if (!u.length) { $('l-rapidos').innerHTML = '<p class="muted">Nadie en los últimos 7 días.</p>'; return; }
+    $('l-rapidos').innerHTML = '<div class="tabla"><table><thead><tr><th>Fecha</th><th>Fuente</th><th>Puntaje (12 preg.)</th><th>Cargo</th></tr></thead><tbody>' +
+      u.map(e => `<tr><td>${esc(fmtF(e.creado))}</td><td>${esc(e.src || 'directo')}</td><td>${e.puntaje == null ? '<span class="muted">—</span>' : '<b>' + e.puntaje + '</b>'}</td><td>${esc(e.cargo || '')}</td></tr>`).join('') +
+      '</tbody></table></div>';
+  }
+  $('l-fsrc').addEventListener('change', embudo);
   $('l-actualizar').addEventListener('click', () => { recientes(); embudo(); });
 
   return async function abrir() {

@@ -1,6 +1,6 @@
 // Service worker mínimo: guarda la "cáscara" de la app para que abra rápido.
 // Los datos (Supabase) siempre se piden a la red.
-const CACHE = 'elegible-v6';
+const CACHE = 'elegible-v7';
 const SHELL = ['./', 'index.html', 'admin.html', 'app.js', 'leads.js', 'bot.js', 'manifest.webmanifest', 'icon.svg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
