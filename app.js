@@ -1,5 +1,6 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { iniciarLeads } from './leads.js?v=5';
+import { iniciarBot } from './bot.js?v=1';
 
 // Llaves públicas: pueden ir en el navegador. La llave secreta NUNCA va aquí.
 const SB_URL = 'https://wveuoziiscxvokplnvjk.supabase.co';
@@ -186,8 +187,12 @@ async function pintarActivaciones() {
     <span class="muted">${esc(PLANES[a.plan] || a.plan)} · ${a.convocatoria_id === 'icfes-saber11' ? 'Saber 11' : 'Procuraduría'} · hasta ${fecha(a.vence)}${a.referencia_pago ? ' · ref. ' + esc(a.referencia_pago) : ''}</span><br>
     <span class="muted">Activado el ${fecha(a.creado)}</span></div>`).join('') : '<p class="muted">Aún no hay activaciones.</p>';
 }
-let abrirLeads = null;
-function abrirPanel() { if (!abrirLeads) abrirLeads = iniciarLeads(sb, $, esc); ver('leads'); abrirLeads(); }
+let abrirLeads = null, abrirBot = null;
+function abrirPanel() {
+  if (!abrirLeads) abrirLeads = iniciarLeads(sb, $, esc);
+  if (!abrirBot) abrirBot = iniciarBot(sb, $, esc);
+  ver('leads'); abrirBot(); abrirLeads();
+}
 $('go-admin').addEventListener('click', abrirPanel);
 $('volver-leads').addEventListener('click', async () => { await pintarInicio(); ver('inicio'); });
 $('ir-activar').addEventListener('click', () => {

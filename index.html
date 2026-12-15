@@ -69,6 +69,22 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--penbg)}
 details.contactados summary{cursor:pointer;color:var(--soft);font-size:14px;margin-top:12px}
 .e .bien{background:var(--penbg);color:var(--pen);border-radius:8px;padding:6px 10px;margin:4px 0}
 .big{font-family:"Young Serif",Georgia,serif;font-size:44px;color:var(--pen);line-height:1}
+h2 .chip{font-family:Archivo,system-ui,sans-serif;vertical-align:middle;white-space:nowrap}
+.cab>.btn{width:auto}
+button.chip{border:0;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.chip.sel{background:var(--pen);color:var(--onpen)}
+tr.sel{background:var(--penbg)}
+.est{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;background:var(--penbg);color:var(--pen);white-space:nowrap}
+.est.alerta{background:light-dark(#fbecea,#3a1d1a);color:var(--bad)}
+.est.medio{background:light-dark(#fdf3dc,#3a2f12);color:light-dark(#8a5a00,#f2b84b)}
+.est.ok{background:var(--pen);color:var(--onpen)}
+.hilo{display:flex;flex-direction:column;gap:10px;margin-top:12px;max-height:70vh;overflow-y:auto;padding-right:4px}
+.msj{max-width:85%;border-radius:12px;padding:8px 12px;font-size:14px}
+.msj.cli{align-self:flex-start;background:var(--bg);border:1px solid var(--line)}
+.msj.bot{align-self:flex-end;background:var(--penbg)}
+.msj .quien{font-size:11px;font-weight:700;color:var(--soft);margin-bottom:2px}
+.msj .txt{white-space:pre-wrap;overflow-wrap:anywhere}
+.msj details summary{cursor:pointer;white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -140,6 +156,13 @@ details.contactados summary{cursor:pointer;color:var(--soft);font-size:14px;marg
     <div class="cab"><h1 style="margin:0">Panel<span class="dot">.</span></h1>
       <div class="acciones"><button class="btn ghost" id="ir-activar">Activar un plan</button><button class="btn ghost" id="volver-leads">Inicio</button></div></div>
     <p class="muted small">Leads de los diagnósticos gratis.</p>
+    <div class="card" id="c-bot">
+      <div class="cab"><h2 style="margin:0">Conversaciones del bot<span class="dot">.</span> <span class="chip" id="b-n"></span></h2><button class="btn ghost" id="b-actualizar">Actualizar</button></div>
+      <p class="muted small">Todo lo que el bot de WhatsApp (300 138 7025) habla con los aspirantes. Se actualiza solo cada minuto. Toca una fila para ver la conversación.</p>
+      <div class="chips" id="b-resumen"></div>
+      <div id="b-lista"><p class="muted">Cargando…</p></div>
+    </div>
+    <div class="card hidden" id="b-chat"></div>
     <div class="card" id="c-seguimiento">
       <h2>Por contactar<span class="dot">.</span> <span class="chip" id="l-pend-n"></span></h2>
       <p class="muted small">Personas que hicieron el diagnóstico y todavía no recibieron su resultado por WhatsApp. Las que llevan más tiempo esperando van primero.</p>
@@ -214,6 +237,6 @@ details.contactados summary{cursor:pointer;color:var(--soft);font-size:14px;marg
     <p style="margin-top:18px"><button class="link" id="salir">Cerrar sesión</button></p>
   </main>
 </div>
-<script type="module" src="app.js?v=5"></script>
+<script type="module" src="app.js?v=6"></script>
 </body>
 </html>
