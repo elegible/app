@@ -11,6 +11,10 @@ const ESTADOS = {
   plan_enviado: ['Plan enviado', 'ok']
 };
 const ORDEN = ['atencion_humana', 'nuevo', 'semana1_enviada', 'pago_pendiente', 'pagado', 'plan_enviado'];
+// Captura por menú del bot: en qué paso va quien llegó sin diagnóstico.
+const PASOS = { menu: 'En el menú', pide_cargo: 'Falta el cargo', pide_convocatoria: 'Falta la convocatoria' };
+const INTERES = { diagnostico: 'Eligió diagnóstico', plan: 'Eligió plan' };
+const enCaptura = c => !!PASOS[c.paso_bot];
 
 export function iniciarBot(sb, $, esc) {
   let CLIENTES = [], filtro = 'todos', abierto = null, reloj = null;
@@ -29,11 +33,18 @@ export function iniciarBot(sb, $, esc) {
   const tel = w => { const d = String(w || ''); return d.startsWith('57') && d.length === 12 ? d.slice(2, 5) + ' ' + d.slice(5, 8) + ' ' + d.slice(8) : d; };
   const estado = e => ESTADOS[e] || [e || '—', ''];
   const badge = e => `<span class="est ${estado(e)[1]}">${esc(estado(e)[0])}</span>`;
+  // Cargo, convocatoria y opción del menú; en captura, el paso donde va.
+  const datos = c => [
+    c.cargo,
+    c.numero_convocatoria ? 'conv. ' + c.numero_convocatoria : '',
+    INTERES[c.interes] || '',
+    enCaptura(c) ? PASOS[c.paso_bot] : ''
+  ].filter(Boolean).map(esc).join(' · ');
 
   async function cargar() {
     const caja = $('b-lista');
     const { data, error } = await sb.from('clientes_whatsapp')
-      .select('id,whatsapp,nombre,estado,diagnostico_id,referencia_pago,semana1_enviada_en,pago_aprobado_en,plan_enviado_en,ultimo_mensaje_en,creado')
+      .select('id,whatsapp,nombre,estado,diagnostico_id,referencia_pago,semana1_enviada_en,pago_aprobado_en,plan_enviado_en,ultimo_mensaje_en,creado,cargo,numero_convocatoria,interes,paso_bot')
       .order('ultimo_mensaje_en', { ascending: false, nullsFirst: false }).limit(300);
     if (error) { console.warn(error); caja.innerHTML = '<p class="err">No se pudieron leer las conversaciones. Revisa que tu perfil sea administrador.</p>'; return; }
     CLIENTES = data || [];
@@ -46,22 +57,24 @@ export function iniciarBot(sb, $, esc) {
     const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
     const nuevosHoy = CLIENTES.filter(c => new Date(c.creado) >= hoy).length;
     const atencion = conteo.atencion_humana || 0;
+    const nCaptura = CLIENTES.filter(enCaptura).length;
 
     $('b-resumen').innerHTML =
       `<button class="chip${filtro === 'todos' ? ' sel' : ''}" data-f="todos">Todos ${CLIENTES.length}</button>` +
+      (nCaptura ? `<button class="chip${filtro === 'captura' ? ' sel' : ''}" data-f="captura">En captura ${nCaptura}</button>` : '') +
       ORDEN.filter(e => conteo[e]).map(e => `<button class="chip${filtro === e ? ' sel' : ''}${e === 'atencion_humana' ? ' low' : ''}" data-f="${e}">${esc(estado(e)[0])} ${conteo[e]}</button>`).join('') +
       `<span class="muted small" style="align-self:center">· ${nuevosHoy} ${nuevosHoy === 1 ? 'nuevo' : 'nuevos'} hoy</span>`;
     $('b-resumen').querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => { filtro = b.dataset.f; pintar(); }));
     $('b-n').textContent = atencion ? atencion + ' pide' + (atencion === 1 ? '' : 'n') + ' atención' : (CLIENTES.length ? 'al día' : '');
     $('b-n').classList.toggle('low', !!atencion);
 
-    let lista = filtro === 'todos' ? CLIENTES.slice() : CLIENTES.filter(c => c.estado === filtro);
+    let lista = filtro === 'todos' ? CLIENTES.slice() : filtro === 'captura' ? CLIENTES.filter(enCaptura) : CLIENTES.filter(c => c.estado === filtro);
     // Quien pide atención va primero; luego por último mensaje.
     lista.sort((a, b) => (b.estado === 'atencion_humana') - (a.estado === 'atencion_humana') || new Date(b.ultimo_mensaje_en || 0) - new Date(a.ultimo_mensaje_en || 0));
 
     $('b-lista').innerHTML = lista.length ? '<div class="tabla"><table><thead><tr><th>Cliente</th><th>Estado</th><th>Último mensaje</th></tr></thead><tbody>' +
       lista.map(c => `<tr class="click${abierto === c.id ? ' sel' : ''}" data-id="${esc(c.id)}">
-        <td><b>${esc(c.nombre || 'Sin nombre')}</b>${c.whatsapp === ADMIN_WA ? ' <span class="muted small">(usted)</span>' : ''}<div class="muted small">${esc(tel(c.whatsapp))}${c.diagnostico_id ? '' : ' · sin diagnóstico'}</div></td>
+        <td><b>${esc(c.nombre || 'Sin nombre')}</b>${c.whatsapp === ADMIN_WA ? ' <span class="muted small">(usted)</span>' : ''}<div class="muted small">${esc(tel(c.whatsapp))}${c.diagnostico_id ? '' : ' · sin diagnóstico'}</div>${datos(c) ? `<div class="small">${datos(c)}</div>` : ''}</td>
         <td>${badge(c.estado)}</td>
         <td class="muted small">${esc(hace(c.ultimo_mensaje_en))}</td></tr>`).join('') + '</tbody></table></div>'
       : '<p class="muted">' + (CLIENTES.length ? 'Nadie en este estado.' : 'Todavía nadie le ha escrito al bot.') + '</p>';
@@ -84,7 +97,7 @@ export function iniciarBot(sb, $, esc) {
     ].filter(p => p[1]).map(p => `${esc(p[0])}: ${esc(hora(p[1]))}`).join(' · ');
 
     caja.innerHTML = `<div class="cab"><div><h2 style="margin:0">${esc(c.nombre || 'Sin nombre')}</h2>
-        <div class="muted small">${esc(tel(c.whatsapp))} · ${badge(c.estado)} · código ${esc(c.referencia_pago || '')}</div></div>
+        <div class="muted small">${esc(tel(c.whatsapp))} · ${badge(c.estado)} · código ${esc(c.referencia_pago || '')}</div>${datos(c) ? `<div class="small">${datos(c)}</div>` : ''}</div>
         <button class="link" type="button" id="b-cerrar">Cerrar</button></div>
       ${pasos ? `<p class="muted small">${pasos}</p>` : ''}
       <div class="acciones">
