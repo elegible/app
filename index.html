@@ -69,6 +69,21 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--penbg)}
 details.contactados summary{cursor:pointer;color:var(--soft);font-size:14px;margin-top:12px}
 .e .bien{background:var(--penbg);color:var(--pen);border-radius:8px;padding:6px 10px;margin:4px 0}
 .pie{text-align:center;margin-top:28px}.pie a,.check a{color:var(--pen)}
+h3{font-size:17px;margin:0 0 8px}
+.pregunta{font-size:17px;line-height:1.55;margin:12px 0 16px}
+.opciones{display:grid;gap:10px}
+.opcion{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer}
+.opcion b{flex:none;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--penbg);color:var(--pen);font-size:14px}
+.opcion:hover:not([disabled]){border-color:var(--pen)}
+.opcion[disabled]{cursor:default}
+.opcion.bien{border-color:var(--pen);background:var(--penbg)}
+.opcion.bien b{background:var(--pen);color:var(--onpen)}
+.opcion.mal{border-color:var(--bad);background:light-dark(#fbecea,#3a1d1a)}
+.opcion.mal b{background:var(--bad);color:#fff}
+.feedback{margin-top:16px;border-radius:10px;padding:14px;border:1px solid var(--line)}
+.feedback.ok{background:var(--penbg)}.feedback.ok b{color:var(--pen)}
+.feedback.no{background:light-dark(#fff7e6,#2e2614)}.feedback.no b{color:light-dark(#8a5a00,#f2b84b)}
+.feedback p{margin:8px 0 0}
 .big{font-family:"Young Serif",Georgia,serif;font-size:44px;color:var(--pen);line-height:1}
 h2 .chip{font-family:Archivo,system-ui,sans-serif;vertical-align:middle;white-space:nowrap}
 .cab>.btn{width:auto}
@@ -140,16 +155,24 @@ tr.sel{background:var(--penbg)}
   <main id="v-inicio" class="hidden">
     <h1 id="saludo">Hola<span class="dot">.</span></h1>
     <div class="card" id="c-plan"></div>
+    <div class="card hidden" id="c-practica"></div>
     <div class="card hidden" id="c-diag"></div>
     <div class="card">
       <h2>Lo que viene<span class="dot">.</span></h2>
       <p class="muted small" id="apertura"></p>
       <ul class="soon">
-        <li><b>Práctica diaria</b>: preguntas según tus áreas débiles.</li>
         <li><b>Simulacros</b> cronometrados con el formato real.</li>
-        <li><b>Tu progreso</b> por área, semana a semana.</li>
+        <li><b>Tu progreso</b> semana a semana, con reporte por WhatsApp.</li>
       </ul>
     </div>
+  </main>
+
+  <!-- Práctica diaria -->
+  <main id="v-practica" class="hidden">
+    <div class="cab"><p class="muted small" id="pr-progreso" style="margin:0"></p><button class="link" id="pr-salir">Salir</button></div>
+    <div class="track" style="margin:6px 0 16px"><i id="pr-barra" style="width:2%"></i></div>
+    <div class="card" id="pr-card"></div>
+    <div class="acciones"><button class="btn ghost hidden" id="pr-anterior">Anterior</button><button class="btn hidden" id="pr-siguiente">Siguiente</button></div>
   </main>
 
   <!-- Panel de leads (administrador) -->

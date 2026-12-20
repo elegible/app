@@ -1,6 +1,7 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { iniciarLeads } from './leads.js?v=5';
 import { iniciarBot } from './bot.js?v=2';
+import { iniciarPractica } from './practica.js?v=1';
 
 // Llaves públicas: pueden ir en el navegador. La llave secreta NUNCA va aquí.
 const SB_URL = 'https://wveuoziiscxvokplnvjk.supabase.co';
@@ -12,7 +13,7 @@ const APERTURA = new Date(2027, 0, 25);
 const sb = createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const VISTAS = ['cargando', 'login', 'bienvenida', 'inicio', 'perfil', 'admin', 'leads'];
+const VISTAS = ['cargando', 'login', 'bienvenida', 'inicio', 'perfil', 'admin', 'leads', 'practica'];
 const PLANES = { fundador: 'Fundador', basico: 'Básico', premium: 'Premium' };
 
 let usuario = null, perfil = null;
@@ -113,10 +114,11 @@ $('f-bienvenida').addEventListener('submit', async e => {
 });
 
 // ---------- Inicio ----------
+let practica = null;
 async function pintarInicio() {
   $('saludo').innerHTML = 'Hola, ' + esc(perfil.nombre.split(' ')[0]) + '<span class="dot">.</span>';
   const dias = Math.max(0, Math.ceil((APERTURA - new Date()) / 864e5));
-  $('apertura').textContent = dias > 0 ? `La práctica diaria abre el 25 de enero de 2027 (faltan ${dias} días).` : 'Ya puedes empezar tu práctica diaria.';
+  $('apertura').textContent = dias > 0 ? `Llegan con la apertura oficial del 25 de enero de 2027 (faltan ${dias} días).` : 'Muy pronto en tu app.';
 
   const [{ data: subs }, { data: diag }] = await Promise.all([
     sb.from('suscripciones').select('plan,estado,vence,convocatoria_id').eq('user_id', usuario.id).eq('estado', 'activa'),
@@ -131,6 +133,11 @@ async function pintarInicio() {
        <p class="muted">Si ya pagaste la preventa, escríbenos y activamos tu cuenta con este correo.</p>
        <p><a class="btn" href="${wa}" target="_blank" rel="noopener">Activar mi plan por WhatsApp</a></p>
        ${diag && diag.length ? '' : `<a class="btn ghost" href="${DIAGNOSTICO_URL}" target="_blank" rel="noopener">Hacer el diagnóstico gratis</a>`}`;
+
+  if (s || perfil.rol === 'admin') {
+    if (!practica) practica = iniciarPractica(sb, $, esc, ver, async () => { await pintarInicio(); ver('inicio'); });
+    practica.pintarTarjeta(perfil.rol === 'admin');
+  } else $('c-practica').classList.add('hidden');
 
   const d = (diag || [])[0];
   if (d && d.puntaje_por_eje) {
