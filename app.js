@@ -1,7 +1,8 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { iniciarLeads } from './leads.js?v=6';
 import { iniciarBot } from './bot.js?v=2';
-import { iniciarPractica } from './practica.js?v=1';
+import { iniciarPractica } from './practica.js?v=2';
+import { iniciarSimulacro } from './simulacro.js?v=1';
 
 // Llaves públicas: pueden ir en el navegador. La llave secreta NUNCA va aquí.
 const SB_URL = 'https://wveuoziiscxvokplnvjk.supabase.co';
@@ -13,7 +14,7 @@ const APERTURA = new Date(2027, 0, 25);
 const sb = createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const VISTAS = ['cargando', 'login', 'bienvenida', 'inicio', 'perfil', 'admin', 'leads', 'practica'];
+const VISTAS = ['cargando', 'login', 'bienvenida', 'inicio', 'perfil', 'admin', 'leads', 'practica', 'simulacro'];
 const PLANES = { fundador: 'Fundador', basico: 'Básico', premium: 'Premium' };
 
 let usuario = null, perfil = null;
@@ -114,7 +115,7 @@ $('f-bienvenida').addEventListener('submit', async e => {
 });
 
 // ---------- Inicio ----------
-let practica = null;
+let practica = null, simulacro = null;
 async function pintarInicio() {
   $('saludo').innerHTML = 'Hola, ' + esc(perfil.nombre.split(' ')[0]) + '<span class="dot">.</span>';
   const dias = Math.max(0, Math.ceil((APERTURA - new Date()) / 864e5));
@@ -137,7 +138,9 @@ async function pintarInicio() {
   if (s || perfil.rol === 'admin') {
     if (!practica) practica = iniciarPractica(sb, $, esc, ver, async () => { await pintarInicio(); ver('inicio'); });
     practica.pintarTarjeta(perfil.rol === 'admin');
-  } else $('c-practica').classList.add('hidden');
+    if (!simulacro) simulacro = iniciarSimulacro(sb, $, esc, ver, async () => { await pintarInicio(); ver('inicio'); });
+    simulacro.pintarTarjeta();
+  } else { $('c-practica').classList.add('hidden'); $('c-simulacro').classList.add('hidden'); }
 
   const d = (diag || [])[0];
   if (d && d.puntaje_por_eje) {

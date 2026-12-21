@@ -84,6 +84,17 @@ h3{font-size:17px;margin:0 0 8px}
 .feedback.ok{background:var(--penbg)}.feedback.ok b{color:var(--pen)}
 .feedback.no{background:light-dark(#fff7e6,#2e2614)}.feedback.no b{color:light-dark(#8a5a00,#f2b84b)}
 .feedback p{margin:8px 0 0}
+.sim-barra{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--bg);padding:10px 0;margin-bottom:8px;border-bottom:1px solid var(--line)}
+#sim-reloj{font-family:"Young Serif",Georgia,serif;font-size:26px;color:var(--pen);font-variant-numeric:tabular-nums}
+#sim-reloj.poco{color:var(--bad)}
+.opcion.elegida{border-color:var(--pen);background:var(--penbg)}
+.opcion.elegida b{background:var(--pen);color:var(--onpen)}
+.mapa{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:6px;margin:12px 0}
+.num{min-height:38px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.num.hecha{background:var(--penbg);border-color:var(--pen);color:var(--pen);font-weight:700}
+.num.actual{outline:3px solid var(--dot);outline-offset:1px}
+.fila-sim{display:flex;justify-content:space-between;width:100%;font:inherit;color:var(--ink);background:none;border:0;border-top:1px solid var(--line);padding:10px 2px;cursor:pointer;text-align:left}
+.sube{color:var(--pen);font-weight:600}.baja{color:var(--bad);font-weight:600}
 .big{font-family:"Young Serif",Georgia,serif;font-size:44px;color:var(--pen);line-height:1}
 h2 .chip{font-family:Archivo,system-ui,sans-serif;vertical-align:middle;white-space:nowrap}
 .cab>.btn{width:auto}
@@ -156,14 +167,25 @@ tr.sel{background:var(--penbg)}
     <h1 id="saludo">Hola<span class="dot">.</span></h1>
     <div class="card" id="c-plan"></div>
     <div class="card hidden" id="c-practica"></div>
+    <div class="card hidden" id="c-simulacro"></div>
     <div class="card hidden" id="c-diag"></div>
     <div class="card">
       <h2>Lo que viene<span class="dot">.</span></h2>
       <p class="muted small" id="apertura"></p>
       <ul class="soon">
-        <li><b>Simulacros</b> cronometrados con el formato real.</li>
         <li><b>Tu progreso</b> semana a semana, con reporte por WhatsApp.</li>
       </ul>
+    </div>
+  </main>
+
+  <!-- Simulacro -->
+  <main id="v-simulacro" class="hidden">
+    <div class="sim-barra" id="sim-barra"><span id="sim-reloj">--:--</span><span class="muted small" id="sim-progreso"></span><button class="link" id="sim-terminar">Terminar</button></div>
+    <div class="card" id="sim-card"></div>
+    <div id="sim-nav">
+      <div class="acciones"><button class="btn ghost" id="sim-anterior">Anterior</button><button class="btn" id="sim-siguiente">Siguiente</button></div>
+      <div class="mapa" id="sim-mapa"></div>
+      <p><button class="link" id="sim-salir">Salir por ahora (el tiempo sigue corriendo)</button></p>
     </div>
   </main>
 

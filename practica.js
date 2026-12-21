@@ -2,30 +2,33 @@
 // Las preguntas y respuestas correctas viven en Supabase; la app solo recibe la correcta después de responder.
 
 const CONV = 'procuraduria';
-const LETRAS = 'ABCD';
+export const LETRAS = 'ABCD';
+
+// Orden de opciones estable a partir de una semilla (así no cambia al recargar)
+export function permutacion(semilla) {
+  let h = 2166136261;
+  for (const c of semilla) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  const p = [0, 1, 2, 3];
+  for (let k = 3; k > 0; k--) { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; const j = h % (k + 1); [p[k], p[j]] = [p[j], p[k]]; }
+  return p;
+}
+
+// Las explicaciones antiguas citan "la opción 2"; se traduce a la letra que ve el usuario
+export function explicarCon(esc, txt, pm) {
+  if (!txt) return '';
+  if (!/opci/i.test(txt)) return esc(txt);
+  const letra = n => { const k = pm.indexOf(+n - 1); return k >= 0 ? LETRAS[k] : n; };
+  return esc(txt)
+    .replace(/(opci(?:ón|ones)\s+)((?:[1-4](?:\s*(?:,|y)\s*)?)+)/gi, (m, a, nums) => a + nums.replace(/[1-4]/g, letra))
+    .replace(/(;\s*la|,\s*la|\.\s*La)\s+([1-4])\b/g, (m, a, n) => a + ' ' + letra(n));
+}
 
 export function iniciarPractica(sb, $, esc, ver, alVolver) {
   let preguntas = [], i = 0, t0 = 0, perm = [];
 
-  // Orden de opciones estable por pregunta y día (así no cambia al recargar)
-  function permutacion(semilla) {
-    let h = 2166136261;
-    for (const c of semilla) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
-    const p = [0, 1, 2, 3];
-    for (let k = 3; k > 0; k--) { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; const j = h % (k + 1); [p[k], p[j]] = [p[j], p[k]]; }
-    return p;
-  }
   const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
 
-  // Las explicaciones antiguas citan "la opción 2"; se traduce a la letra que ve el usuario
-  function explicar(txt, pm) {
-    if (!txt) return '';
-    if (!/opci/i.test(txt)) return esc(txt);
-    const letra = n => { const k = pm.indexOf(+n - 1); return k >= 0 ? LETRAS[k] : n; };
-    return esc(txt)
-      .replace(/(opci(?:ón|ones)\s+)((?:[1-4](?:\s*(?:,|y)\s*)?)+)/gi, (m, a, nums) => a + nums.replace(/[1-4]/g, letra))
-      .replace(/(;\s*la|,\s*la|\.\s*La)\s+([1-4])\b/g, (m, a, n) => a + ' ' + letra(n));
-  }
+  const explicar = (txt, pm) => explicarCon(esc, txt, pm);
 
   async function cargar() {
     const { data, error } = await sb.rpc('practica_hoy', { p_conv: CONV });
