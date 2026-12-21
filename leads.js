@@ -236,8 +236,37 @@ export function iniciarLeads(sb, $, esc) {
   $('l-fsrc').addEventListener('change', embudo);
   $('l-actualizar').addEventListener('click', () => { recientes(); embudo(); });
 
+  // ---------- Clientes activos ----------
+  const CUPOS_FUNDADOR = 100;
+  const PLANES = { fundador: 'Fundador', basico: 'Básico', premium: 'Premium' };
+  const fechaCorta = f => f ? new Date(f + 'T00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }) : '';
+  async function clientes() {
+    $('cl-lista').innerHTML = '<p class="muted">Cargando…</p>';
+    const { data, error } = await sb.rpc('admin_clientes_activos');
+    if (error) { console.warn(error); $('cl-lista').innerHTML = '<p class="err">No se pudo cargar la lista de clientes.</p>'; return; }
+    const lista = data || [];
+    const fundadores = lista.filter(c => c.plan === 'fundador').length;
+    const practicando = lista.filter(c => c.dias_activos_7d > 0).length;
+    $('cl-n').textContent = lista.length;
+    $('cl-resumen').innerHTML = `<span class="chip">${lista.length} con plan vigente</span><span class="chip">Cupos fundador: ${fundadores} de ${CUPOS_FUNDADOR} (quedan ${Math.max(CUPOS_FUNDADOR - fundadores, 0)})</span><span class="chip">${practicando} practicaron esta semana</span>`;
+    if (!lista.length) { $('cl-lista').innerHTML = '<p class="muted">Todavía no hay clientes con plan activo.</p>'; return; }
+    $('cl-lista').innerHTML = '<div class="tabla"><table><thead><tr><th>Cliente</th><th>Plan</th><th>Vence</th><th>Práctica</th><th></th></tr></thead><tbody>' +
+      lista.map(c => {
+        const wa = String(c.whatsapp || '').replace(/\D/g, '');
+        const alerta = c.dias_restantes <= 15 ? ` <span class="chip low">${c.dias_restantes} días</span>` : '';
+        const practica = c.respondidas
+          ? `${c.respondidas} respuestas · ${Math.round(c.aciertos / c.respondidas * 100)}% bien<br><span class="muted small">Última: ${esc(fechaCorta(c.ultima_practica))} · ${c.dias_activos_7d} de 7 días</span>`
+          : '<span class="muted">Aún no practica</span>';
+        return `<tr><td><b>${esc(c.nombre || '(sin nombre)')}</b><br><span class="muted small">${esc(c.correo)}</span></td>
+          <td>${esc(PLANES[c.plan] || c.plan)}<br><span class="muted small">${c.convocatoria_id === 'icfes-saber11' ? 'Saber 11' : 'Procuraduría'}</span></td>
+          <td>${esc(fechaCorta(c.vence))}${alerta}</td><td>${practica}</td>
+          <td>${wa ? `<a class="btn ghost" style="min-height:36px;padding:0 12px" target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}">WhatsApp</a>` : ''}</td></tr>`;
+      }).join('') + '</tbody></table></div>';
+  }
+  $('cl-actualizar').addEventListener('click', clientes);
+
   return async function abrir() {
     if (!listo) { listo = true; await cargarBanco(); }
-    recientes(); embudo();
+    clientes(); recientes(); embudo();
   };
 }

@@ -179,7 +179,13 @@ tr.sel{background:var(--penbg)}
   <main id="v-leads" class="hidden">
     <div class="cab"><h1 style="margin:0">Panel<span class="dot">.</span></h1>
       <div class="acciones"><button class="btn ghost" id="ir-activar">Activar un plan</button><button class="btn ghost" id="volver-leads">Inicio</button></div></div>
-    <p class="muted small">Leads de los diagnósticos gratis.</p>
+    <p class="muted small">Clientes, leads y conversaciones de Elegible.</p>
+    <div class="card" id="c-clientes">
+      <div class="cab"><h2 style="margin:0">Clientes activos<span class="dot">.</span> <span class="chip" id="cl-n"></span></h2><button class="btn ghost" id="cl-actualizar">Actualizar</button></div>
+      <p class="muted small">Quienes tienen un plan vigente y cómo van con la práctica.</p>
+      <div class="chips" id="cl-resumen"></div>
+      <div id="cl-lista"><p class="muted">Cargando…</p></div>
+    </div>
     <div class="card" id="c-bot">
       <div class="cab"><h2 style="margin:0">Conversaciones del bot<span class="dot">.</span> <span class="chip" id="b-n"></span></h2><button class="btn ghost" id="b-actualizar">Actualizar</button></div>
       <p class="muted small">Todo lo que el bot de WhatsApp (300 138 7025) habla con los aspirantes. Se actualiza solo cada minuto. Toca una fila para ver la conversación.</p>
