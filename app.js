@@ -1,8 +1,8 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-import { iniciarLeads } from './leads.js?v=7';
+import { iniciarLeads } from './leads.js?v=8';
 import { iniciarBot } from './bot.js?v=2';
 import { iniciarPractica } from './practica.js?v=3';
-import { iniciarSimulacro } from './simulacro.js?v=2';
+import { iniciarSimulacro } from './simulacro.js?v=3';
 import { iniciarExperiencia } from './experiencia.js?v=1';
 
 // Llaves públicas: pueden ir en el navegador. La llave secreta NUNCA va aquí.
@@ -10,7 +10,6 @@ const SB_URL = 'https://wveuoziiscxvokplnvjk.supabase.co';
 const SB_KEY = 'sb_publishable_h0h6-uE_0Z7mJTQfRugBcQ_FrS2HkIf';
 const DIAGNOSTICO_URL = 'https://elegible.github.io/elegible/';
 const WA_ELEGIBLE = '573001348259';
-const APERTURA = new Date(2027, 0, 25);
 
 const sb = createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 const $ = id => document.getElementById(id);
@@ -119,8 +118,6 @@ $('f-bienvenida').addEventListener('submit', async e => {
 let practica = null, simulacro = null, experiencia = null;
 async function pintarInicio() {
   $('saludo').innerHTML = 'Hola, ' + esc(perfil.nombre.split(' ')[0]) + '<span class="dot">.</span>';
-  const dias = Math.max(0, Math.ceil((APERTURA - new Date()) / 864e5));
-  $('apertura').textContent = dias > 0 ? `Llegan con la apertura oficial del 25 de enero de 2027 (faltan ${dias} días).` : 'Muy pronto en tu app.';
 
   const [{ data: subs }, { data: diag }] = await Promise.all([
     sb.from('suscripciones').select('plan,estado,vence,convocatoria_id').eq('user_id', usuario.id).eq('estado', 'activa'),
@@ -143,6 +140,10 @@ async function pintarInicio() {
     simulacro.pintarTarjeta();
   } else { $('c-practica').classList.add('hidden'); $('c-simulacro').classList.add('hidden'); }
 
+  $('c-reporte').classList.toggle('hidden', !s);
+  if (s) $('t-reporte').textContent = perfil.acepta_whatsapp
+    ? 'Los domingos te enviamos por WhatsApp un resumen de tu avance.'
+    : 'Si quieres recibir los domingos un resumen de tu avance por WhatsApp, actívalo en Mi perfil.';
   if (!experiencia) experiencia = iniciarExperiencia(sb, $, esc);
   experiencia();
 

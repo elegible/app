@@ -78,8 +78,8 @@ export function iniciarLeads(sb, $, esc) {
         'Si tienes alguna duda sobre cómo funciona Elegible o sobre el pago, escríbeme y te la resuelvo por aquí. 🙌';
     }],
     ['valor', 'Mostrar el valor', r =>
-      `Hola ${nombreDe(r)}, te escribo para no dejar pasar tu preparación 💪\n\nCon Elegible tienes:\n✅ Simulacros tipo concurso\n✅ Tutor IA que te explica cada error\n✅ Plan de estudio semanal según tu resultado (${Math.round(r.puntaje_total)}/${r.convocatoria_id === 'icfes-saber11' ? 500 : 100})\n\n` +
-      `El precio fundador es ${PRECIO} (después será ${PRECIO_NORMAL}) y la plataforma abre el 25 de enero. Si te inscribes ahora, llegas con todo listo para empezar ese día.\n\n${lineaPago()}\n¿Te ayudo con algo para que puedas inscribirte hoy?`],
+      `Hola ${nombreDe(r)}, te escribo para no dejar pasar tu preparación 💪\n\nCon Elegible tienes:\n✅ Simulacros tipo concurso\n${r.convocatoria_id === 'icfes-saber11' ? '' : '✅ 15 preguntas diarias con explicación\n'}✅ Plan de estudio semanal según tu resultado (${Math.round(r.puntaje_total)}/${r.convocatoria_id === 'icfes-saber11' ? 500 : 100})\n\n` +
+      `El precio fundador es ${PRECIO} hasta el 31 de diciembre; después será ${PRECIO_NORMAL}.${r.convocatoria_id === 'icfes-saber11' ? '' : ' La plataforma ya está activa: si te inscribes hoy, hoy mismo empiezas a practicar.'}\n\n${lineaPago()}\n¿Te ayudo con algo para que puedas inscribirte hoy?`],
     ['ultimo', 'Último llamado', r =>
       `Hola ${nombreDe(r)} 🙂 Último recordatorio de mi parte sobre la preventa de Elegible.\n\nEl precio fundador de ${PRECIO} es solo para las primeras 100 personas; después pasa a ${PRECIO_NORMAL}.\n\n` +
       `Si este no es el momento, no hay problema: me dices y no te escribo más.${linkPago() ? ' Y si quieres asegurar tu cupo, este es el enlace: ' + linkPago() : ' Y si quieres asegurar tu cupo, respóndeme y te envío el enlace de pago.'}\n\n¡Mucho éxito en el concurso! 🍀`]

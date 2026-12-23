@@ -45,7 +45,7 @@ export function iniciarSimulacro(sb, $, esc, ver, alVolver) {
     $('sim-nav').classList.add('hidden');
     $('sim-card').innerHTML = `<h2>Antes de empezar<span class="dot">.</span></h2>
       <ul class="soon">
-        <li><b>${r.total} preguntas</b> de las cuatro áreas, en proporción a su peso.</li>
+        <li><b>${r.total} preguntas</b> de las seis áreas, en proporción a su peso.</li>
         <li><b>${min} minutos</b>. El tiempo corre aunque cierres la app; al terminar el tiempo se califica solo.</li>
         <li>Puedes cambiar tus respuestas y moverte entre preguntas mientras haya tiempo.</li>
         <li>Verás tu puntaje y la explicación de cada pregunta al terminar.</li>
