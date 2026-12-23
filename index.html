@@ -28,7 +28,9 @@ header{display:flex;justify-content:space-between;align-items:center;margin-bott
 form{display:grid;gap:14px}
 label{display:grid;gap:6px;font-weight:600}
 input,select{font:inherit;font-size:16px;min-height:48px;padding:10px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%}
-input:focus-visible,select:focus-visible,.btn:focus-visible,.link:focus-visible{outline:3px solid var(--dot);outline-offset:2px}
+textarea{font:inherit;font-size:16px;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%;resize:vertical}
+.notas{display:flex;gap:4px}.nota{width:48px;height:48px;font-size:32px;line-height:1;background:none;border:0;color:var(--line);cursor:pointer;padding:0}.nota.on,.estrellas{color:var(--dot)}.estrellas{font-size:22px;letter-spacing:2px;margin:0 0 8px}
+textarea:focus-visible,.nota:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-visible,.link:focus-visible{outline:3px solid var(--dot);outline-offset:2px}
 .check{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:14px}
 .check input{min-height:0;width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--pen)}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:10px;border:0;background:var(--pen);color:var(--onpen);font:inherit;font-weight:600;cursor:pointer;text-decoration:none;width:100%}
@@ -169,6 +171,7 @@ tr.sel{background:var(--penbg)}
     <div class="card hidden" id="c-practica"></div>
     <div class="card hidden" id="c-simulacro"></div>
     <div class="card hidden" id="c-diag"></div>
+    <div class="card hidden" id="c-experiencia"></div>
     <div class="card">
       <h2>Lo que viene<span class="dot">.</span></h2>
       <p class="muted small" id="apertura"></p>
@@ -207,6 +210,11 @@ tr.sel{background:var(--penbg)}
       <p class="muted small">Quienes tienen un plan vigente y cómo van con la práctica.</p>
       <div class="chips" id="cl-resumen"></div>
       <div id="cl-lista"><p class="muted">Cargando…</p></div>
+    </div>
+    <div class="card" id="c-experiencias">
+      <h2>Experiencias de clientes<span class="dot">.</span> <span class="chip" id="x-n"></span></h2>
+      <p class="muted small">Lo que escriben en la app. Publica solo las que dicen «Autorizada», sin cambiar el texto y con la firma indicada.</p>
+      <div id="x-lista"><p class="muted">Cargando…</p></div>
     </div>
     <div class="card" id="c-bot">
       <div class="cab"><h2 style="margin:0">Conversaciones del bot<span class="dot">.</span> <span class="chip" id="b-n"></span></h2><button class="btn ghost" id="b-actualizar">Actualizar</button></div>
@@ -296,6 +304,6 @@ tr.sel{background:var(--penbg)}
   </main>
   <footer class="pie muted small"><a href="https://elegible.github.io/elegible/privacidad.html" target="_blank" rel="noopener">Política de privacidad</a> · Elegible</footer>
 </div>
-<script type="module" src="app.js?v=8"></script>
+<script type="module" src="app.js?v=9"></script>
 </body>
 </html>

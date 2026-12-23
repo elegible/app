@@ -1,8 +1,9 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-import { iniciarLeads } from './leads.js?v=6';
+import { iniciarLeads } from './leads.js?v=7';
 import { iniciarBot } from './bot.js?v=2';
 import { iniciarPractica } from './practica.js?v=3';
 import { iniciarSimulacro } from './simulacro.js?v=2';
+import { iniciarExperiencia } from './experiencia.js?v=1';
 
 // Llaves públicas: pueden ir en el navegador. La llave secreta NUNCA va aquí.
 const SB_URL = 'https://wveuoziiscxvokplnvjk.supabase.co';
@@ -115,7 +116,7 @@ $('f-bienvenida').addEventListener('submit', async e => {
 });
 
 // ---------- Inicio ----------
-let practica = null, simulacro = null;
+let practica = null, simulacro = null, experiencia = null;
 async function pintarInicio() {
   $('saludo').innerHTML = 'Hola, ' + esc(perfil.nombre.split(' ')[0]) + '<span class="dot">.</span>';
   const dias = Math.max(0, Math.ceil((APERTURA - new Date()) / 864e5));
@@ -141,6 +142,9 @@ async function pintarInicio() {
     if (!simulacro) simulacro = iniciarSimulacro(sb, $, esc, ver, async () => { await pintarInicio(); ver('inicio'); });
     simulacro.pintarTarjeta();
   } else { $('c-practica').classList.add('hidden'); $('c-simulacro').classList.add('hidden'); }
+
+  if (!experiencia) experiencia = iniciarExperiencia(sb, $, esc);
+  experiencia();
 
   const d = (diag || [])[0];
   if (d && d.puntaje_por_eje) {

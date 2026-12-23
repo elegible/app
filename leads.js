@@ -263,10 +263,31 @@ export function iniciarLeads(sb, $, esc) {
           <td>${wa ? `<a class="btn ghost" style="min-height:36px;padding:0 12px" target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}">WhatsApp</a>` : ''}</td></tr>`;
       }).join('') + '</tbody></table></div>';
   }
-  $('cl-actualizar').addEventListener('click', clientes);
+  $('cl-actualizar').addEventListener('click', () => { clientes(); experiencias(); });
+
+  // ---------- Experiencias ----------
+  async function experiencias() {
+    const { data, error } = await sb.rpc('admin_experiencias');
+    if (error) { console.warn(error); $('x-lista').innerHTML = '<p class="err">No se pudieron cargar las experiencias.</p>'; return; }
+    const lista = data || [], pub = x => x.autoriza && !x.es_prueba;
+    $('x-n').textContent = lista.filter(pub).length + ' para publicar';
+    if (!lista.length) { $('x-lista').innerHTML = '<p class="muted">Todavía nadie ha contado su experiencia.</p>'; return; }
+    $('x-lista').innerHTML = lista.map((x, k) => {
+      const est = x.es_prueba ? '<span class="est medio">Prueba tuya: no publicar</span>' : x.autoriza ? '<span class="est ok">Autorizada</span>' : x.retirado_en ? '<span class="est alerta">Autorización retirada: no publicar</span>' : '<span class="est medio">Privada: no publicar</span>';
+      return `<div class="e"><div class="cab"><b>${esc(x.nombre || x.correo)}</b>${est}</div>
+        <div class="estrellas" role="img" aria-label="${x.calificacion} de 5">${'★'.repeat(x.calificacion)}${'☆'.repeat(5 - x.calificacion)}</div>
+        <p style="white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 6px">${esc(x.texto)}</p>
+        <p class="muted small" style="margin:0">Firma: <b>${esc(x.firma)}</b> · ${esc(fmtF(x.autoriza ? x.autorizado_en : x.actualizado))} · ${x.respondidas} respuestas en la práctica</p>
+        ${pub(x) ? `<div class="acciones"><button class="btn ghost" type="button" data-x="${k}">Copiar para publicar</button></div>` : ''}</div>`;
+    }).join('');
+    $('x-lista').querySelectorAll('[data-x]').forEach(b => b.addEventListener('click', async () => {
+      const x = lista[+b.dataset.x];
+      try { await navigator.clipboard.writeText(`«${x.texto}»\n— ${x.firma}`); b.textContent = 'Copiado'; } catch (e) { b.textContent = 'No se pudo copiar'; }
+    }));
+  }
 
   return async function abrir() {
     if (!listo) { listo = true; await cargarBanco(); }
-    clientes(); recientes(); embudo();
+    clientes(); experiencias(); recientes(); embudo();
   };
 }
