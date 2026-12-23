@@ -1,5 +1,5 @@
 // Simulacro cronometrado: preguntas en proporción a cada área, sin ver respuestas hasta terminar.
-import { permutacion, explicarCon, LETRAS } from './practica.js?v=2';
+import { permutacion, explicarCon, LETRAS } from './practica.js?v=3';
 
 const CONV = 'procuraduria';
 
@@ -23,7 +23,7 @@ export function iniciarSimulacro(sb, $, esc, ver, alVolver) {
     const r = estado.reglas, min = Math.round(r.total * r.segundos_por_pregunta / 60);
     let accion;
     if (estado.en_curso) accion = `<p>Tienes un simulacro en curso. Quedan <b>${mmss(estado.en_curso.restantes)}</b>.</p><button class="btn" id="sim-continuar">Continuar el simulacro</button>`;
-    else if (!estado.pool_suficiente) accion = `<p class="muted">Los simulacros se habilitan cuando haya al menos ${r.total} preguntas revisadas por nuestra abogada. Te avisaremos.</p>`;
+    else if (!estado.pool_suficiente) accion = `<p class="muted">Los simulacros se habilitan cuando haya al menos ${r.total} preguntas disponibles. Te avisaremos.</p>`;
     else if (estado.proximo_disponible) accion = `<p class="muted">Tu próximo simulacro estará disponible el <b>${new Date(estado.proximo_disponible + 'T00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' })}</b>. Mientras tanto, sigue con tu práctica diaria.</p>`;
     else accion = `<p class="muted small">${r.total} preguntas · ${min} minutos · sin ver respuestas hasta terminar.</p><button class="btn" id="sim-nuevo">Presentar un simulacro</button>`;
     const h = estado.historial || [];

@@ -46,7 +46,7 @@ export function iniciarPractica(sb, $, esc, ver, alVolver) {
       const [lista, { data: dom }, { data: racha }] = await Promise.all([cargar(), sb.rpc('mi_dominio', { p_conv: CONV }), sb.rpc('mi_racha')]);
       if (!lista.length) {
         c.innerHTML = `<h2>Práctica diaria<span class="dot">.</span></h2>
-          <p class="muted">Estamos terminando de revisar las preguntas con nuestra abogada. Tu práctica diaria se activa el <b>25 de enero de 2027</b>.</p>`;
+          <p class="muted">Aún no hay preguntas disponibles para tu convocatoria. Te avisaremos cuando tu práctica esté lista.</p>`;
         return;
       }
       const hechas = lista.filter(p => p.respondida).length, total = lista.length;
@@ -123,7 +123,8 @@ export function iniciarPractica(sb, $, esc, ver, alVolver) {
     $('pr-feedback').innerHTML = `<div class="feedback ${p.acerto ? 'ok' : 'no'}">
       <b>${p.acerto ? '¡Correcto!' : `La respuesta correcta es la ${letraCorrecta}.`}</b>
       <p>${explicar(p.explicacion, perm)}</p>
-      ${p.fuente ? `<p class="muted small">Fuente: ${esc(p.fuente)}</p>` : ''}</div>`;
+      ${p.fuente ? `<p class="muted small">Fuente: ${esc(p.fuente)}</p>` : ''}
+      <p class="small"><a href="https://wa.me/573001348259?text=${encodeURIComponent(`Hola, tengo una duda con la pregunta ${p.pregunta_id} de la práctica: `)}" target="_blank" rel="noopener">¿Dudas con esta pregunta? Escríbenos</a></p></div>`;
     const ultima = i === preguntas.length - 1;
     $('pr-siguiente').textContent = ultima ? 'Ver mi resumen' : 'Siguiente';
     $('pr-siguiente').classList.remove('hidden');

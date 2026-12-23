@@ -1,8 +1,8 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { iniciarLeads } from './leads.js?v=6';
 import { iniciarBot } from './bot.js?v=2';
-import { iniciarPractica } from './practica.js?v=2';
-import { iniciarSimulacro } from './simulacro.js?v=1';
+import { iniciarPractica } from './practica.js?v=3';
+import { iniciarSimulacro } from './simulacro.js?v=2';
 
 // Llaves públicas: pueden ir en el navegador. La llave secreta NUNCA va aquí.
 const SB_URL = 'https://wveuoziiscxvokplnvjk.supabase.co';
