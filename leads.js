@@ -81,8 +81,8 @@ export function iniciarLeads(sb, $, esc) {
       `Hola ${nombreDe(r)}, te escribo para no dejar pasar tu preparación 💪\n\nCon Elegible tienes:\n✅ Simulacros tipo concurso\n${r.convocatoria_id === 'icfes-saber11' ? '' : '✅ 15 preguntas diarias con explicación\n'}✅ Plan de estudio semanal según tu resultado (${Math.round(r.puntaje_total)}/${r.convocatoria_id === 'icfes-saber11' ? 500 : 100})\n\n` +
       `El precio fundador es ${PRECIO} hasta el 31 de diciembre; después será ${PRECIO_NORMAL}.${r.convocatoria_id === 'icfes-saber11' ? '' : ' La plataforma ya está activa: si te inscribes hoy, hoy mismo empiezas a practicar.'}\n\n${lineaPago()}\n¿Te ayudo con algo para que puedas inscribirte hoy?`],
     ['ultimo', 'Último llamado', r =>
-      `Hola ${nombreDe(r)} 🙂 Último recordatorio de mi parte sobre la preventa de Elegible.\n\nEl precio fundador de ${PRECIO} es solo para las primeras 100 personas; después pasa a ${PRECIO_NORMAL}.\n\n` +
-      `Si este no es el momento, no hay problema: me dices y no te escribo más.${linkPago() ? ' Y si quieres asegurar tu cupo, este es el enlace: ' + linkPago() : ' Y si quieres asegurar tu cupo, respóndeme y te envío el enlace de pago.'}\n\n¡Mucho éxito en el concurso! 🍀`]
+      `Hola ${nombreDe(r)} 🙂 Último recordatorio de mi parte sobre el precio fundador de Elegible.\n\nEl plan cuesta ${PRECIO} hasta el 31 de diciembre; desde el 1 de enero pasa a ${PRECIO_NORMAL}.\n\n` +
+      `Si este no es el momento, no hay problema: me dices y no te escribo más.${linkPago() ? ' Y si quieres aprovechar ese precio, este es el enlace: ' + linkPago() : ' Y si quieres aprovechar ese precio, respóndeme y te envío el enlace de pago.'}\n\n¡Mucho éxito en el concurso! 🍀`]
   ];
   // Registro de qué recordatorio se envió y cuándo (se guarda en este dispositivo).
   const enviados = () => { try { return JSON.parse(localStorage.getItem('elegible-seguimiento') || '{}'); } catch (e) { return {}; } };
