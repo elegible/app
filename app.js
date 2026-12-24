@@ -68,6 +68,14 @@ $('f-codigo').addEventListener('submit', async e => {
 $('cambiar-correo').addEventListener('click', () => {
   $('f-codigo').classList.add('hidden'); $('f-correo').classList.remove('hidden'); $('codigo').value = '';
 });
+$('ir-entrar').addEventListener('click', () => { $('entrar').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('correo').focus({ preventScroll: true }); });
+if (new Date() < new Date('2027-01-01T00:00:00-05:00')) $('ruta-precio').textContent = 'COP 99.000 hasta el 31 de diciembre. Práctica diaria, simulacros y plan de estudio.';
+document.querySelectorAll('.reto [data-r]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.reto [data-r]').forEach(x => { x.disabled = true; if (x.dataset.r === 'no') x.classList.add('bien'); });
+  const bien = b.dataset.r === 'no'; if (!bien) b.classList.add('mal');
+  $('reto-exp').textContent = (bien ? '¡Correcto! ' : 'Cambió en 2015. ') + 'Forma parte del Ministerio Público, pero ejerce sus funciones de manera autónoma. Acto Legislativo 02 de 2015.';
+  $('reto-exp').classList.remove('hidden');
+}));
 ['correo', 'codigo'].forEach(id => $(id).addEventListener('input', () => error('e-' + id, '')));
 
 // ---------- Datos del usuario ----------
