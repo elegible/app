@@ -114,8 +114,12 @@ tr.sel{background:var(--penbg)}
 .msj .quien{font-size:11px;font-weight:700;color:var(--soft);margin-bottom:2px}
 .msj .txt{white-space:pre-wrap;overflow-wrap:anywhere}
 .msj details summary{cursor:pointer;white-space:pre-wrap;overflow-wrap:anywhere}
-.portada{background:#1d5e4a;color:#f6f3ec;border-radius:22px;padding:28px 22px 22px;margin:0 0 16px}
-.portada h1{color:#f6f3ec;font-size:clamp(34px,9.4vw,46px);line-height:1.06;margin:0 0 12px}
+.portada{background:#1d5e4a;color:#f6f3ec;border-radius:22px;padding:0 22px 22px;margin:0 0 16px;overflow:hidden}
+.eli{position:relative;margin:0 -22px -54px}.eli img{display:block;width:100%;height:auto;aspect-ratio:900/775;object-fit:cover}
+.eli::after{content:"";position:absolute;inset:66% 0 0;background:linear-gradient(to bottom,rgba(29,94,74,0),rgba(29,94,74,.82) 52%,#1d5e4a 92%)}
+.eli span{position:absolute;left:14px;top:14px;z-index:1;background:rgba(23,50,42,.78);color:#f6f3ec;border-radius:99px;padding:3px 11px;font-size:12px;font-weight:600}
+.portada h1,.portada>p,.portada>.btn,.portada>.link{position:relative;z-index:1}
+.portada h1{color:#f6f3ec;font-size:clamp(31px,8.6vw,44px);line-height:1.08;margin:0 0 12px}
 .portada>p{color:#d8e6dd;margin:0 0 18px}
 .portada .btn{background:#f2b84b;color:#17322a}
 .portada .link{color:#f6f3ec;display:block;width:100%;min-height:44px;margin-top:6px}
@@ -143,8 +147,9 @@ tr.sel{background:var(--penbg)}
   <!-- Login con código por correo -->
   <main id="v-login" class="hidden">
     <section class="portada">
-      <h1>Prepárate para tu concurso con un plan<span class="dot">.</span></h1>
-      <p>Descubre qué tema te resta más puntos y estudia primero eso.</p>
+      <div class="eli"><span>Avatar con IA</span><img src="eli.webp" width="900" height="775" alt="Eli, la asistente virtual de Elegible, sonriendo"></div>
+      <h1>Hola, soy Eli. ¿Vemos cómo vas para tu concurso<span class="dot">?</span></h1>
+      <p>Haz el diagnóstico gratis y te muestro qué tema estudiar primero.</p>
       <a class="btn" href="https://elegible.github.io/elegible/?src=portada">Hacer el diagnóstico gratis</a>
       <button class="link" type="button" id="ir-entrar">Ya tengo cuenta: entrar</button>
     </section>
