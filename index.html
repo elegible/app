@@ -119,6 +119,15 @@ tr.sel{background:var(--penbg)}
 .eli{position:relative;margin:0 -22px -54px}.eli img{display:block;width:100%;height:auto;aspect-ratio:900/775;object-fit:cover}
 .eli::after{content:"";position:absolute;inset:66% 0 0;background:linear-gradient(to bottom,rgba(29,94,74,0),rgba(29,94,74,.82) 52%,#1d5e4a 92%)}
 .eli span{position:absolute;left:14px;top:14px;z-index:1;background:rgba(23,50,42,.78);color:#f6f3ec;border-radius:99px;padding:3px 11px;font-size:12px;font-weight:600}
+.eli video,.eli-x,.eli-ctl,.con-video .eli img,.con-video .eli::after,.con-video .saludo-eli,.con-video #eli-ver{display:none}
+.con-video .eli{margin-bottom:0}.con-video .eli video{display:block;width:100%;height:auto;aspect-ratio:720/934;background:#1d5e4a}
+.con-video .eli-x{display:grid;place-items:center;position:absolute;right:8px;top:6px;z-index:2;width:48px;height:48px;border:0;border-radius:50%;background:rgba(23,50,42,.78);cursor:pointer}
+.eli-x svg{width:22px;height:22px;stroke:#f6f3ec;stroke-width:2.4;stroke-linecap:round;fill:none}
+.con-video .eli-ctl{display:flex;gap:10px;margin:0 0 16px}
+.eli-ctl button{flex:1;min-height:48px;border-radius:10px;border:1.5px solid #f6f3ec;background:transparent;color:#f6f3ec;font:inherit;font-weight:600;cursor:pointer}
+.eli-ctl button:first-child{flex:1.6;background:#f6f3ec;color:#17322a}
+.eli-ctl button:focus-visible,.eli-x:focus-visible{outline:3px solid #f2b84b;outline-offset:2px}
+#eli-ver{position:relative;z-index:1;margin:0 0 6px}
 .portada h1,.portada>p,.portada>.btn,.portada>.link{position:relative;z-index:1}
 .portada h1{color:#f6f3ec;font-size:clamp(31px,8.6vw,44px);line-height:1.08;margin:0 0 12px}
 .portada>p{color:#d8e6dd;margin:0 0 18px}
@@ -148,8 +157,13 @@ tr.sel{background:var(--penbg)}
   <!-- Login con código por correo -->
   <main id="v-login" class="hidden">
     <section class="portada">
-      <div class="eli"><span>Avatar con IA</span><img src="eli.webp" width="900" height="775" alt="Eli, la asistente virtual de Elegible, sonriendo"></div>
-      <h1>Hola, soy Eli. ¿Vemos cómo vas para tu concurso<span class="dot">?</span></h1>
+      <div class="eli" id="eli"><span>Avatar con IA</span><img src="eli.webp" width="900" height="775" alt="Eli, la asistente virtual de Elegible, sonriendo">
+        <video id="eli-v" muted playsinline preload="none" poster="bienvenida.webp" width="720" height="934" aria-label="Bienvenida de Eli, 25 segundos, con subtítulos en pantalla"></video>
+        <button type="button" class="eli-x" id="eli-cerrar" aria-label="Cerrar el video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="eli-ctl"><button type="button" id="eli-voz">Escuchar a Eli</button><button type="button" id="eli-pausa">Pausar</button></div>
+      <button type="button" class="link" id="eli-ver">Ver la bienvenida de Eli</button>
+      <h1><span class="saludo-eli">Hola, soy Eli. </span>¿Vemos cómo vas para tu concurso<span class="dot">?</span></h1>
       <p>Haz el diagnóstico gratis y te muestro qué tema estudiar primero.</p>
       <a class="btn" href="https://elegible.github.io/elegible/?src=portada">Hacer el diagnóstico gratis</a>
       <button class="link" type="button" id="ir-entrar">Ya tengo cuenta: entrar</button>
@@ -348,6 +362,6 @@ tr.sel{background:var(--penbg)}
   </main>
   <footer class="pie muted small"><a href="https://elegible.github.io/elegible/privacidad.html" target="_blank" rel="noopener">Política de privacidad</a> · Elegible</footer>
 </div>
-<script type="module" src="app.js?v=13"></script>
+<script type="module" src="app.js?v=14"></script>
 </body>
 </html>
