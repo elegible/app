@@ -1,5 +1,5 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-import { iniciarLeads } from './leads.js?v=9';
+import { iniciarLeads } from './leads.js?v=10';
 import { iniciarBot } from './bot.js?v=2';
 import { iniciarPractica } from './practica.js?v=3';
 import { iniciarSimulacro } from './simulacro.js?v=3';
@@ -123,6 +123,9 @@ $('f-bienvenida').addEventListener('submit', async e => {
 });
 
 // ---------- Inicio ----------
+// El botón abre el bot, que responde con el plan, el precio y el enlace de pago.
+const WA_PLAN = 'https://wa.me/573001387025?text=' + encodeURIComponent('Hola, quiero el plan Procuraduría');
+const FUNDADOR = () => new Date() < new Date('2027-01-01T00:00:00-05:00');
 let practica = null, simulacro = null, experiencia = null;
 async function pintarInicio() {
   $('saludo').innerHTML = 'Hola, ' + esc(perfil.nombre.split(' ')[0]) + '<span class="dot">.</span>';
@@ -133,13 +136,17 @@ async function pintarInicio() {
   ]);
 
   const s = (subs || [])[0];
-  const wa = `https://wa.me/${WA_ELEGIBLE}?text=` + encodeURIComponent(`Hola Elegible, soy ${perfil.nombre} (${usuario.email}). Quiero activar mi plan.`);
+  const wa = `https://wa.me/${WA_ELEGIBLE}?text=` + encodeURIComponent(`Hola Elegible, soy ${perfil.nombre} (${usuario.email}). Ya pagué y quiero activar mi cuenta.`);
   $('c-plan').innerHTML = s
     ? `<span class="pill">Plan ${esc(PLANES[s.plan] || s.plan)} activo</span><p style="margin-top:10px">Tienes acceso hasta el <b>${new Date(s.vence + 'T00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })}</b>.</p>`
-    : `<h2>Aún no tienes un plan activo<span class="dot">.</span></h2>
-       <p class="muted">Si ya pagaste la preventa, escríbenos y activamos tu cuenta con este correo.</p>
-       <p><a class="btn" href="${wa}" target="_blank" rel="noopener">Activar mi plan por WhatsApp</a></p>
-       ${diag && diag.length ? '' : `<a class="btn ghost" href="${DIAGNOSTICO_URL}" target="_blank" rel="noopener">Hacer el diagnóstico gratis</a>`}`;
+    : `<h2>Activa tu plan Procuraduría<span class="dot">.</span></h2>
+       <p>Tu cuenta ya está creada. Con el plan tienes:</p>
+       <ul class="incluye"><li>Plan de estudio semana a semana hasta la prueba</li><li>15 preguntas diarias con explicación</li><li>Simulacros con tiempo</li><li>Seguimiento por WhatsApp</li></ul>
+       ${FUNDADOR() ? '<p><b>COP 99.000</b> hasta el 31 de diciembre; desde el 1 de enero, COP 149.000. También en 2 cuotas: $50.000 hoy y $49.000 el 15 de enero.</p>' : '<p><b>COP 149.000</b></p>'}
+       <p class="muted small">Garantía de 14 días: si no te sirve, te devolvemos el 100 %.</p>
+       <p><a class="btn" href="${WA_PLAN}" target="_blank" rel="noopener">Quiero el plan</a></p>
+       ${diag && diag.length ? '' : `<a class="btn ghost" href="${DIAGNOSTICO_URL}" target="_blank" rel="noopener">Hacer el diagnóstico gratis</a>`}
+       <p style="margin:14px 0 0;text-align:center"><a class="link" href="${wa}" target="_blank" rel="noopener">Ya pagué, activar mi cuenta</a></p>`;
 
   if (s || perfil.rol === 'admin') {
     if (!practica) practica = iniciarPractica(sb, $, esc, ver, async () => { await pintarInicio(); ver('inicio'); });

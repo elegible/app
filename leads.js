@@ -263,7 +263,33 @@ export function iniciarLeads(sb, $, esc) {
           <td>${wa ? `<a class="btn ghost" style="min-height:36px;padding:0 12px" target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}">WhatsApp</a>` : ''}</td></tr>`;
       }).join('') + '</tbody></table></div>';
   }
-  $('cl-actualizar').addEventListener('click', () => { clientes(); experiencias(); });
+  // ---------- Registrados sin plan ----------
+  function mensajeSinPlan(c) {
+    const fundador = new Date() < new Date('2027-01-01T00:00:00-05:00'), link = linkPago();
+    if (c.diag_convocatoria === 'icfes-saber11') return `Hola ${nombreDe(c)} 👋 Te escribo de Elegible. Vi que creaste tu cuenta en la app y que hiciste el diagnóstico Saber 11. ¿Quieres que te cuente cómo seguir con tu preparación?`;
+    return `Hola ${nombreDe(c)} 👋 Te escribo de Elegible. Vi que creaste tu cuenta en la app.\n\n` +
+      'Con el plan Procuraduría tienes tu plan de estudio semana a semana, 15 preguntas diarias con explicación y simulacros con tiempo.\n\n' +
+      (fundador ? `Vale ${PRECIO} hasta el 31 de diciembre; desde el 1 de enero será ${PRECIO_NORMAL}.` : `Vale ${PRECIO_NORMAL}.`) +
+      (link ? `\n\nPuedes pagar aquí: ${link}\nMe envías el comprobante por este chat y activo tu cuenta.` : '\n\n¿Te envío el enlace de pago?') +
+      '\n\nSi tienes alguna duda, con gusto te la resuelvo.';
+  }
+  async function sinPlan() {
+    const { data, error } = await sb.rpc('admin_registrados_sin_plan');
+    if (error) { console.warn(error); $('sp-lista').innerHTML = '<p class="err">No se pudo cargar la lista de registrados.</p>'; return; }
+    const lista = data || [];
+    $('sp-n').textContent = lista.filter(c => !c.plan_otro_correo).length;
+    if (!lista.length) { $('sp-lista').innerHTML = '<p class="muted">Todos los registrados tienen plan activo.</p>'; return; }
+    $('sp-lista').innerHTML = '<div class="tabla"><table><thead><tr><th>Persona</th><th>Se registró</th><th>Diagnóstico</th></tr></thead><tbody>' +
+      lista.map(c => {
+        const wa = waNum(digitos(c));
+        const nota = c.plan_otro_correo ? '<br><span class="small"><b>Ya tiene plan con otro correo</b></span>' : c.plan_vencido ? '<br><span class="small"><b>Tuvo un plan antes</b></span>' : '';
+        const accion = c.plan_otro_correo ? '' : !wa ? '<br><span class="muted small">Sin WhatsApp</span>' : !c.acepta_whatsapp ? '<br><span class="muted small">No aceptó mensajes</span>'
+          : `<br><a class="btn ghost" style="min-height:44px;padding:0 14px;width:auto;margin-top:6px" target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent(mensajeSinPlan(c))}">Escribirle</a>`;
+        return `<tr><td><b>${esc(c.nombre || '(sin nombre)')}</b><br><span class="muted small">${esc(c.correo)}</span>${nota}${accion}</td><td>${esc(fmtF(c.creado))}<br><span class="muted small">${hace(c.creado)}</span></td>
+          <td>${c.puntaje == null ? '<span class="muted">No lo ha hecho</span>' : `<b>${Math.round(c.puntaje)}</b> de ${c.diag_convocatoria === 'icfes-saber11' ? '500 · Saber 11' : '100'}`}</td></tr>`;
+      }).join('') + '</tbody></table></div>';
+  }
+  $('cl-actualizar').addEventListener('click', () => { clientes(); sinPlan(); experiencias(); });
 
   // ---------- Experiencias ----------
   async function experiencias() {
@@ -288,6 +314,6 @@ export function iniciarLeads(sb, $, esc) {
 
   return async function abrir() {
     if (!listo) { listo = true; await cargarBanco(); }
-    clientes(); experiencias(); recientes(); embudo();
+    clientes(); sinPlan(); experiencias(); recientes(); embudo();
   };
 }
