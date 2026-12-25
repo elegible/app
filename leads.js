@@ -193,12 +193,24 @@ export function iniciarLeads(sb, $, esc) {
     $('l-detalle').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
+  const ACCIONES = [['p_visita', 'Vieron la portada'], ['p_diag', 'Fueron al diagnóstico'], ['p_wa', 'Prefirieron WhatsApp'], ['p_plan', 'Tocaron «Quiero el plan»'], ['p_reto', 'Respondieron la pregunta'], ['p_voz', 'Escucharon a Eli'], ['p_entrar', 'Fueron a entrar con su correo'], ['p_saber11', 'Fueron a Saber 11'], ['p_linea', 'Escribieron a la línea principal']];
+  function portada(ev) {
+    const n = {}, src = {};
+    ev.forEach(e => { (n[e.tipo] = n[e.tipo] || new Set()).add(e.sesion); if (e.tipo === 'p_visita') { const s = e.src || 'directo'; (src[s] = src[s] || new Set()).add(e.sesion); } });
+    const base = n.p_visita ? n.p_visita.size : 0;
+    if (!base) { $('l-portada').innerHTML = '<p class="muted">Todavía no hay visitas registradas.</p>'; return; }
+    $('l-portada').innerHTML = '<div class="tabla"><table class="funnel"><thead><tr><th>Acción</th><th>Personas</th><th>% visitas</th></tr></thead><tbody>' +
+      ACCIONES.map(([k, t]) => { const c = n[k] ? n[k].size : 0; return `<tr><td>${t}</td><td><b>${c}</b></td><td>${Math.round(c / base * 100)}%</td></tr>`; }).join('') +
+      '</tbody></table></div><p class="muted small" style="margin-top:10px">Origen: ' + Object.keys(src).sort((a, b) => src[b].size - src[a].size).map(s => esc(s) + ' ' + src[s].size).join(' · ') + '</p>';
+  }
+
   async function embudo() {
     $('l-embudo').innerHTML = '<p class="muted">Cargando…</p>';
     const desde = new Date(Date.now() - 7 * 864e5).toISOString();
     const { data, error } = await sb.from('eventos').select('tipo,sesion,pregunta,src,cargo,puntaje,creado').gte('creado', desde).limit(50000);
     if (error) { console.warn(error); $('l-embudo').innerHTML = errorLectura; return; }
     rapidos((data || []).filter(e => e.tipo === 'wa_rapido'));
+    portada((data || []).filter(e => String(e.tipo).startsWith('p_')));
     const fs = $('l-fsrc').value, set = {}, src = {};
     (data || []).filter(e => !fs || (e.src || 'directo') === fs).forEach(e => {
       const k = e.tipo === 'avance' ? 'avance' + e.pregunta : e.tipo;

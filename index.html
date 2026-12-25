@@ -3,8 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Elegible · Tu preparación</title>
-<meta name="description" content="Plataforma de preparación para concursos de méritos.">
+<title>Elegible · Prepárate para el concurso de la Procuraduría</title>
+<meta name="description" content="Haz el diagnóstico gratis, practica 15 preguntas al día y mídete con simulacros con tiempo.">
+<link rel="canonical" href="https://elegible.github.io/app/">
+<meta property="og:type" content="website"><meta property="og:locale" content="es_CO"><meta property="og:site_name" content="Elegible">
+<meta property="og:url" content="https://elegible.github.io/app/">
+<meta property="og:title" content="¿Vemos cómo vas para tu concurso?">
+<meta property="og:description" content="Diagnóstico gratis para el concurso de la Procuraduría: 12 preguntas, unos 10 minutos y ves tu primer puntaje.">
+<meta property="og:image" content="https://elegible.github.io/app/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Eli, la asistente virtual de Elegible">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#1d5e4a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -144,6 +151,22 @@ tr.sel{background:var(--penbg)}
 .ruta{display:flex;justify-content:space-between;gap:14px;align-items:center;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:0 0 10px}
 .ruta b{display:block;color:var(--pen);font-size:17px;line-height:1.3}.ruta span span{color:var(--soft);font-size:14px}
 .ruta i{font-style:normal;color:var(--dot);font-size:24px;line-height:1;flex:none}
+.portada .btn.wa{background:transparent;color:#f6f3ec;border:1.5px solid #f6f3ec;margin-top:10px}
+#reto-sigue{margin-top:14px}
+.dentro,.dudas{margin:30px 0 26px}.dentro h2,.dudas h2{margin:0 0 14px}
+.tira{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -18px;padding:0 18px 8px;scroll-padding:0 18px}
+.tira figure{flex:0 0 76%;max-width:290px;margin:0;scroll-snap-align:start}
+@media(min-width:600px){.tira{overflow:visible;margin:0;padding:0}.tira figure{flex:1 1 0}}
+.tira img{display:block;width:100%;height:auto;border-radius:16px;border:1px solid var(--line)}
+.tira figcaption{margin-top:10px;font-size:15px;line-height:1.4}.tira figcaption b{display:block;color:var(--pen);font-size:17px}
+.tira:focus-visible,.dudas summary:focus-visible{outline:3px solid var(--dot);outline-offset:2px}
+.oferta .precio{font-weight:700;font-size:34px;letter-spacing:-.5px;line-height:1.15;color:var(--pen);margin:0 0 6px}
+.oferta .precio span{display:block;font:600 15px/1.4 Archivo,system-ui,sans-serif;color:var(--ink)}
+.oferta .garantia{border-top:1px solid var(--line);padding-top:14px}
+.dudas details{border-bottom:1px solid var(--line)}
+.dudas summary{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:54px;font-weight:600;cursor:pointer;list-style:none}
+.dudas summary::-webkit-details-marker{display:none}.dudas summary::after{content:"+";color:var(--pen);font-size:24px;font-weight:400}.dudas details[open] summary::after{content:"–"}
+.dudas details p{margin:0 0 16px}
 </style>
 </head>
 <body>
@@ -162,11 +185,12 @@ tr.sel{background:var(--penbg)}
         <video id="eli-v" muted playsinline preload="none" poster="bienvenida.webp" width="720" height="934" aria-label="Bienvenida de Eli, 25 segundos, con subtítulos en pantalla"></video>
         <button type="button" class="eli-x" id="eli-cerrar" aria-label="Cerrar el video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
-      <div class="eli-ctl"><button type="button" id="eli-voz">Escuchar a Eli</button><button type="button" id="eli-pausa">Pausar</button></div>
+      <div class="eli-ctl"><button type="button" id="eli-voz" data-m="p_voz">Escuchar a Eli</button><button type="button" id="eli-pausa">Pausar</button></div>
       <button type="button" class="link" id="eli-ver">Ver la bienvenida de Eli</button>
       <h1><span class="saludo-eli">Hola, soy Eli. </span>¿Vemos cómo vas para tu concurso<span class="dot">?</span></h1>
-      <p>Haz el diagnóstico gratis y te muestro qué tema estudiar primero.</p>
-      <a class="btn" href="https://elegible.github.io/elegible/?src=portada">Hacer el diagnóstico gratis</a>
+      <p>Con 12 preguntas, en unos 10 minutos, ves tu primer puntaje para la Procuraduría.</p>
+      <a class="btn" data-diag data-m="p_diag" href="https://elegible.github.io/elegible/?src=portada">Hacer el diagnóstico gratis</a>
+      <a class="btn wa" data-m="p_wa" href="https://wa.me/573001387025?text=Hola%2C%20quiero%20hacer%20el%20diagn%C3%B3stico%20gratis" target="_blank" rel="noopener">Prefiero hacerlo por WhatsApp</a>
       <button class="link" type="button" id="ir-entrar">Ya tengo cuenta: entrar</button>
     </section>
 
@@ -175,6 +199,35 @@ tr.sel{background:var(--penbg)}
       <p class="q">¿El Defensor del Pueblo depende del Procurador?</p>
       <div class="ops"><button type="button" data-r="si">Sí, depende</button><button type="button" data-r="no">No, es autónomo</button></div>
       <p class="exp hidden" id="reto-exp" role="status"></p>
+      <a class="btn hidden" id="reto-sigue" data-diag data-m="p_diag" href="https://elegible.github.io/elegible/?src=portada">Seguir con mi diagnóstico</a>
+    </section>
+
+    <section class="dentro" aria-labelledby="t-dentro">
+      <h2 id="t-dentro">Así te preparas por dentro<span class="dot">.</span></h2>
+      <div class="tira" tabindex="0" role="group" aria-label="Pantallas de la app, desliza para ver más">
+        <figure><img src="app-2.webp" width="720" height="1280" loading="lazy" alt="Pregunta de práctica respondida, con la explicación debajo"><figcaption><b>Practica a diario</b> 15 preguntas, cada una con su explicación.</figcaption></figure>
+        <figure><img src="app-1.webp" width="720" height="1280" loading="lazy" alt="Avance por área, de la más débil a la más fuerte"><figcaption><b>Mira qué reforzar</b> Tu dominio por área cambia con cada respuesta.</figcaption></figure>
+        <figure><img src="app-3.webp" width="720" height="1280" loading="lazy" alt="Resultado de un simulacro de 40 preguntas, por áreas"><figcaption><b>Mídete con tiempo</b> Simulacros de 40 preguntas con reloj.</figcaption></figure>
+      </div>
+      <p class="muted small">Pantallas de la app con datos de ejemplo.</p>
+    </section>
+
+    <section class="card oferta" aria-labelledby="t-oferta">
+      <h2 id="t-oferta">Plan Procuraduría<span class="dot">.</span></h2>
+      <p class="precio" id="of-precio">COP 99.000 <span>hasta el 31 de diciembre</span></p>
+      <p class="muted" id="of-nota">Desde el 1 de enero, COP 149.000. También en 2 cuotas: $50.000 hoy y $49.000 el 15 de enero.</p>
+      <ul class="incluye"><li>Plan de estudio semana a semana, según tu cargo</li><li>15 preguntas diarias con explicación</li><li>Simulacros con tiempo y resultado por área</li><li>Seguimiento por WhatsApp</li></ul>
+      <p class="garantia"><b>Garantía de 14 días.</b> Si después de recibir tu plan completo sientes que no te sirve, te devolvemos el 100 %.</p>
+      <a class="btn" data-m="p_plan" href="https://wa.me/573001387025?text=Hola%2C%20quiero%20el%20plan%20Procuradur%C3%ADa" target="_blank" rel="noopener">Quiero el plan</a>
+    </section>
+
+    <section class="dudas" aria-labelledby="t-dudas">
+      <h2 id="t-dudas">Antes de decidir<span class="dot">.</span></h2>
+      <details><summary>¿Me sirve para mi cargo?</summary><p>Tu plan se arma con el cargo al que te inscribiste. La práctica cubre Constitución, régimen disciplinario, función pública, estructura de la Procuraduría, gestión documental y competencias comportamentales. Si tu cargo pide bachillerato o menos, escríbenos antes de pagar: la Procuraduría puede cambiar la prueba escrita por una práctica.</p></details>
+      <details><summary>¿Cuánto tiempo necesito al día?</summary><p>Tú pones el ritmo. La práctica diaria son 15 preguntas y puedes hacerlas desde el celular.</p></details>
+      <details><summary>¿Cómo pago y cuándo entro?</summary><p>Te enviamos el enlace de pago por WhatsApp. Cuando confirmamos el pago, entras a la app con tu correo y empiezas a practicar.</p></details>
+      <details><summary>¿Cómo funciona la garantía?</summary><p>Tienes 14 días desde que recibes tu plan completo. Si sientes que no te sirve, nos escribes por WhatsApp y te devolvemos el 100 %.</p></details>
+      <details><summary>¿Es un curso oficial?</summary><p>No. Elegible es un servicio privado y no está afiliado a la Procuraduría. Te ayudamos a prepararte, pero nadie puede garantizarte el cargo.</p></details>
     </section>
 
     <div class="card" id="entrar">
@@ -195,9 +248,8 @@ tr.sel{background:var(--penbg)}
     </div>
 
     <nav aria-label="Conoce Elegible">
-      <a class="ruta" href="https://wa.me/573001387025?text=Hola%2C%20quiero%20el%20plan%20Procuradur%C3%ADa" target="_blank" rel="noopener"><span><b>Plan Procuraduría</b><span id="ruta-precio">Práctica diaria, simulacros y plan de estudio hasta la prueba.</span></span><i aria-hidden="true">›</i></a>
-      <a class="ruta" href="https://elegible.github.io/icfes/?src=portada"><span><b>Diagnóstico Saber 11</b><span>Gratis, para estudiantes que presentan el Icfes.</span></span><i aria-hidden="true">›</i></a>
-      <a class="ruta" href="https://wa.me/573001348259?text=Hola%20Elegible%2C%20tengo%20una%20pregunta" target="_blank" rel="noopener"><span><b>Escríbenos por WhatsApp</b><span>Te respondemos dudas sobre el plan o tu cuenta.</span></span><i aria-hidden="true">›</i></a>
+      <a class="ruta" data-m="p_saber11" href="https://elegible.github.io/icfes/?src=portada"><span><b>Diagnóstico Saber 11</b><span>Gratis, para estudiantes que presentan el Icfes.</span></span><i aria-hidden="true">›</i></a>
+      <a class="ruta" data-m="p_linea" href="https://wa.me/573001348259?text=Hola%20Elegible%2C%20tengo%20una%20pregunta" target="_blank" rel="noopener"><span><b>Escríbenos por WhatsApp</b><span>Te respondemos dudas sobre el plan o tu cuenta.</span></span><i aria-hidden="true">›</i></a>
     </nav>
     <p class="muted small" style="margin-top:16px">Elegible es un servicio privado de preparación. No está afiliado a la Procuraduría ni al Icfes.</p>
   </main>
@@ -302,6 +354,11 @@ tr.sel{background:var(--penbg)}
       <div id="l-recientes"></div>
     </div>
     <div class="card">
+      <h2>Portada · últimos 7 días<span class="dot">.</span></h2>
+      <p class="muted small">Qué hacen quienes llegan a la página de entrada sin sesión. Se cuenta una vez por visita.</p>
+      <div id="l-portada"></div>
+    </div>
+    <div class="card">
       <div class="cab"><h2 style="margin:0">Embudo · últimos 7 días<span class="dot">.</span></h2>
         <select id="l-fsrc" style="width:auto;flex:0 0 auto"><option value="">Todas las fuentes</option><option value="ADS">Anuncio (ADS)</option><option value="IG">Instagram orgánico (IG)</option><option value="directo">Directo / sin fuente</option></select></div>
       <p class="muted small">Personas distintas que llegaron a cada paso.</p>
@@ -363,6 +420,6 @@ tr.sel{background:var(--penbg)}
   </main>
   <footer class="pie muted small"><a href="https://elegible.github.io/elegible/privacidad.html" target="_blank" rel="noopener">Política de privacidad</a> · Elegible</footer>
 </div>
-<script type="module" src="app.js?v=14"></script>
+<script type="module" src="app.js?v=15"></script>
 </body>
 </html>

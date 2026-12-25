@@ -1,10 +1,11 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-import { iniciarLeads } from './leads.js?v=10';
+import { iniciarLeads } from './leads.js?v=11';
 import { iniciarBot } from './bot.js?v=2';
 import { iniciarPractica } from './practica.js?v=3';
 import { iniciarSimulacro } from './simulacro.js?v=3';
 import { iniciarExperiencia } from './experiencia.js?v=1';
 import { iniciarBienvenida } from './bienvenida.js?v=1';
+import { iniciarPortada } from './portada.js?v=1';
 
 // Llaves públicas: pueden ir en el navegador. La llave secreta NUNCA va aquí.
 const SB_URL = 'https://wveuoziiscxvokplnvjk.supabase.co';
@@ -70,8 +71,8 @@ $('cambiar-correo').addEventListener('click', () => {
   $('f-codigo').classList.add('hidden'); $('f-correo').classList.remove('hidden'); $('codigo').value = '';
 });
 iniciarBienvenida($);
+iniciarPortada($, SB_URL, SB_KEY);
 $('ir-entrar').addEventListener('click', () => { $('entrar').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('correo').focus({ preventScroll: true }); });
-if (new Date() < new Date('2027-01-01T00:00:00-05:00')) $('ruta-precio').textContent = 'COP 99.000 hasta el 31 de diciembre. Práctica diaria, simulacros y plan de estudio.';
 document.querySelectorAll('.reto [data-r]').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('.reto [data-r]').forEach(x => { x.disabled = true; if (x.dataset.r === 'no') x.classList.add('bien'); });
   const bien = b.dataset.r === 'no'; if (!bien) b.classList.add('mal');
