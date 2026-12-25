@@ -5,7 +5,7 @@ import { iniciarPractica } from './practica.js?v=3';
 import { iniciarSimulacro } from './simulacro.js?v=3';
 import { iniciarExperiencia } from './experiencia.js?v=1';
 import { iniciarBienvenida } from './bienvenida.js?v=1';
-import { iniciarPortada } from './portada.js?v=1';
+import { iniciarPortada } from './portada.js?v=2';
 
 // Llaves públicas: pueden ir en el navegador. La llave secreta NUNCA va aquí.
 const SB_URL = 'https://wveuoziiscxvokplnvjk.supabase.co';

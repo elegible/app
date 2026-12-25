@@ -14,6 +14,7 @@ export function iniciarPortada($, url, llave) {
 
   // El diagnóstico sabe que la persona viene de la portada y de qué enlace
   document.querySelectorAll('[data-diag]').forEach(a => { a.href = 'https://elegible.github.io/elegible/?src=portada' + (src ? '-' + src : ''); });
+  document.querySelectorAll('[data-s11]').forEach(a => { a.href = 'https://elegible.github.io/icfes/?src=portada' + (src ? '-' + src : ''); });
   document.querySelectorAll('#v-login [data-m]').forEach(a => a.addEventListener('click', () => medir(a.dataset.m)));
   $('correo').addEventListener('focus', () => medir('p_entrar'));
 

@@ -151,6 +151,7 @@ tr.sel{background:var(--penbg)}
 .ruta{display:flex;justify-content:space-between;gap:14px;align-items:center;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:0 0 10px}
 .ruta b{display:block;color:var(--pen);font-size:17px;line-height:1.3}.ruta span span{color:var(--soft);font-size:14px}
 .ruta i{font-style:normal;color:var(--dot);font-size:24px;line-height:1;flex:none}
+.ruta.s11{border:2px solid var(--dot);margin:4px 0 22px}
 .portada .btn.wa{background:transparent;color:#f6f3ec;border:1.5px solid #f6f3ec;margin-top:10px}
 #reto-sigue{margin-top:14px}
 .dentro,.dudas{margin:30px 0 26px}.dentro h2,.dudas h2{margin:0 0 14px}
@@ -193,6 +194,8 @@ tr.sel{background:var(--penbg)}
       <a class="btn wa" data-m="p_wa" href="https://wa.me/573001387025?text=Hola%2C%20quiero%20hacer%20el%20diagn%C3%B3stico%20gratis" target="_blank" rel="noopener">Prefiero hacerlo por WhatsApp</a>
       <button class="link" type="button" id="ir-entrar">Ya tengo cuenta: entrar</button>
     </section>
+
+    <a class="ruta s11" data-s11 data-m="p_saber11" href="https://elegible.github.io/icfes/?src=portada"><span><b>¿Presentas el Saber 11?</b><span>Diagnóstico gratis de 50 preguntas: tu puntaje por área y qué reforzar.</span></span><i aria-hidden="true">›</i></a>
 
     <section class="reto" aria-label="Pregunta de ejemplo">
       <p class="small">Ponte a prueba</p>
@@ -248,7 +251,7 @@ tr.sel{background:var(--penbg)}
     </div>
 
     <nav aria-label="Conoce Elegible">
-      <a class="ruta" data-m="p_saber11" href="https://elegible.github.io/icfes/?src=portada"><span><b>Diagnóstico Saber 11</b><span>Gratis, para estudiantes que presentan el Icfes.</span></span><i aria-hidden="true">›</i></a>
+      <a class="ruta" data-s11 data-m="p_saber11" href="https://elegible.github.io/icfes/?src=portada"><span><b>Diagnóstico Saber 11</b><span>Gratis, para estudiantes que presentan el Icfes.</span></span><i aria-hidden="true">›</i></a>
       <a class="ruta" data-m="p_linea" href="https://wa.me/573001348259?text=Hola%20Elegible%2C%20tengo%20una%20pregunta" target="_blank" rel="noopener"><span><b>Escríbenos por WhatsApp</b><span>Te respondemos dudas sobre el plan o tu cuenta.</span></span><i aria-hidden="true">›</i></a>
     </nav>
     <p class="muted small" style="margin-top:16px">Elegible es un servicio privado de preparación. No está afiliado a la Procuraduría ni al Icfes.</p>
@@ -420,6 +423,6 @@ tr.sel{background:var(--penbg)}
   </main>
   <footer class="pie muted small"><a href="https://elegible.github.io/elegible/privacidad.html" target="_blank" rel="noopener">Política de privacidad</a> · Elegible</footer>
 </div>
-<script type="module" src="app.js?v=15"></script>
+<script type="module" src="app.js?v=16"></script>
 </body>
 </html>
