@@ -94,11 +94,14 @@ export function iniciarLeads(sb, $, esc) {
       `Si este no es el momento, no hay problema: me dices y no te escribo más.${linkPago() ? ' Y si quieres aprovechar ese precio, este es el enlace: ' + linkPago() : ' Y si quieres aprovechar ese precio, respóndeme y te envío el enlace de pago.'}\n\n¡Mucho éxito en el concurso! 🍀`]
   ];
   // Recordatorios enviados a mano y los que ya envió el bot, por celular (se guardan en la base de datos).
-  let HIST = {}, histOk = true;
+  let HIST = {}, histOk = true, NOMAS = new Set();
+  const AVISO_NO = 'Pidió no recibir más mensajes. No le escribas.';
+  const pidioNo = r => NOMAS.has(diez(r));
   const BOT = { elegible_seguimiento_diagnostico: 'su resultado', elegible_seguimiento_oferta: 'la oferta', elegible_seguimiento_cierre: 'cierre' };
   const diez = r => digitos(r).slice(-10);
   async function cargarHistorial() {
-    const [h, l] = await Promise.all([sb.rpc('admin_historial_recordatorios'), sb.rpc('admin_enlace_pago')]);
+    const [h, l, n] = await Promise.all([sb.rpc('admin_historial_recordatorios'), sb.rpc('admin_enlace_pago'), sb.rpc('admin_no_contactar')]);
+    if (n.error) console.warn(n.error); else NOMAS = new Set(n.data || []);
     if (h.error) console.warn(h.error); if (l.error) console.warn(l.error);
     histOk = !h.error; HIST = {};
     (h.data || []).forEach(x => (HIST[x.num10] = HIST[x.num10] || []).push(x));
@@ -124,9 +127,9 @@ export function iniciarLeads(sb, $, esc) {
     let h = pend.length ? '' : '<p class="muted">No tienes a nadie esperando respuesta. 🎉</p>';
     h += pend.map((rs, k) => {
       const r = rs[0], d = digitos(r), ej = json(r.puntaje_por_eje);
-      const wa = d ? `https://wa.me/${esc(waNum(d))}?text=${encodeURIComponent(mensaje(r))}` : '';
+      const no = pidioNo(r), wa = d && !no ? `https://wa.me/${esc(waNum(d))}?text=${encodeURIComponent(mensaje(r))}` : '';
       return `<div class="seg"><div class="quien"><b>${esc(r.nombre)}</b> · ${esc(Math.round(r.puntaje_total))} puntos${masBaja(ej) ? ' · reforzar ' + esc(masBaja(ej)) : ''}
-          <div class="muted small">${esc(sinCel(r) ? 'sin celular' : r.whatsapp || 'sin WhatsApp')} · <span class="espera">${esc(hace(r.creado))}</span>${rs.length > 1 ? ' · ' + rs.length + ' diagnósticos' : ''}</div></div>
+          <div class="muted small">${esc(sinCel(r) ? 'sin celular' : r.whatsapp || 'sin WhatsApp')} · <span class="espera">${esc(hace(r.creado))}</span>${rs.length > 1 ? ' · ' + rs.length + ' diagnósticos' : ''}</div>${no ? `<div class="small"><b>${AVISO_NO}</b></div>` : ''}</div>
         <div class="acciones">${wa ? `<a class="btn" target="_blank" rel="noopener" href="${wa}" data-p="${k}">Escribir por WhatsApp</a>` : ''}
           <button class="btn ghost" type="button" data-hecho="${k}">Marcar contactado</button>
           <button class="btn ghost" type="button" data-ver="${k}">Ver errores</button></div></div>`;
@@ -136,11 +139,11 @@ export function iniciarLeads(sb, $, esc) {
         <p class="muted small" style="margin:0">Ya recibieron su resultado. Máximo 3 recordatorios por persona, sumando los tuyos y los del bot, con 2 días entre uno y otro.</p>${histOk ? '' : '<p class="err">No se pudo cargar qué recordatorios se enviaron. Actualiza antes de escribir.</p>'}
         <form id="f-pago" class="fila" style="margin:10px 0" novalidate><label style="flex:1">Enlace de pago (se incluye en los mensajes)<input id="l-pago" placeholder="https://checkout.wompi.co/l/..." value="${esc(linkPago())}"></label><button class="btn ghost" type="submit">Guardar</button></form>` +
         hechos.slice(0, 40).map((rs, k) => {
-          const r = rs[0], d = digitos(r), hist = HIST[diez(r)] || [], log = {};
+          const r = rs[0], d = digitos(r), hist = HIST[diez(r)] || [], log = {}, no = pidioNo(r);
           hist.filter(x => x.origen === 'tu').forEach(x => { log[x.clave] = x.creado; });
           const botones = SEGUIR.map(([clave, titulo, fn]) => {
             const f = log[clave];
-            return d ? `<a class="btn${f ? ' ghost' : ''}" target="_blank" rel="noopener" data-s="${k}" data-c="${clave}" href="https://wa.me/${esc(waNum(d))}?text=${encodeURIComponent(fn(r))}">${f ? '✓ ' : ''}${titulo}</a>` : '';
+            return d && !no ? `<a class="btn${f ? ' ghost' : ''}" target="_blank" rel="noopener" data-s="${k}" data-c="${clave}" href="https://wa.me/${esc(waNum(d))}?text=${encodeURIComponent(fn(r))}">${f ? '✓ ' : ''}${titulo}</a>` : '';
           }).join('');
           const falta = SEGUIR.find(([c]) => !log[c]), mios = SEGUIR.filter(([c]) => log[c]).sort((a, b) => new Date(log[b[0]]) - new Date(log[a[0]]));
           const ultimo = Math.max(new Date(r.contactado_en), ...hist.map(x => new Date(x.creado))), libre = ultimo + 2 * 864e5;
@@ -148,8 +151,8 @@ export function iniciarLeads(sb, $, esc) {
           return `<div class="seg"><div class="quien"><b>${esc(r.nombre)}</b> · ${esc(Math.round(r.puntaje_total))} puntos
               <div class="muted small">contactado ${esc(hace(r.contactado_en))}</div>
               ${hist.map(x => `<div class="muted small">${x.origen === 'tu' ? '✓ Tú: ' + esc((SEGUIR.find(([c]) => c === x.clave) || [])[1] || x.clave).toLowerCase() : 'Bot: ' + esc(BOT[x.clave] || x.clave)} · ${esc(fmtF(x.creado))}</div>`).join('')}
-              ${!d ? `<div class="small"><b>${esc(sinCel(r) ? AVISO_CEL : 'No tenemos su celular.')}</b></div>` : histOk ? `<div class="small"><b>${esc(aviso)}</b></div>` : ''}</div>
-            <div class="acciones">${botones}${d && falta ? `<button class="btn ghost" type="button" data-ya="${k}" data-c="${falta[0]}">Marcar «${falta[1]}» como enviado</button>` : ''}${mios.length ? `<button class="btn ghost" type="button" data-quitar="${k}" data-c="${mios[0][0]}">Quitar marca de «${mios[0][1]}»</button>` : ''}<button class="btn ghost" type="button" data-deshacer="${k}">Deshacer contactado</button></div></div>`;
+              ${no ? `<div class="small"><b>${AVISO_NO}</b></div>` : !d ? `<div class="small"><b>${esc(sinCel(r) ? AVISO_CEL : 'No tenemos su celular.')}</b></div>` : histOk ? `<div class="small"><b>${esc(aviso)}</b></div>` : ''}</div>
+            <div class="acciones">${botones}${d && !no && falta ? `<button class="btn ghost" type="button" data-ya="${k}" data-c="${falta[0]}">Marcar «${falta[1]}» como enviado</button>` : ''}${mios.length ? `<button class="btn ghost" type="button" data-quitar="${k}" data-c="${mios[0][0]}">Quitar marca de «${mios[0][1]}»</button>` : ''}<button class="btn ghost" type="button" data-deshacer="${k}">Deshacer contactado</button></div></div>`;
         }).join('');
     }
     h += '<p class="err hidden" id="e-seg" role="alert"></p>';
@@ -326,6 +329,7 @@ export function iniciarLeads(sb, $, esc) {
   }
   async function sinPlan() {
     const { data, error } = await sb.rpc('admin_registrados_sin_plan');
+    const nm = await sb.rpc('admin_no_contactar'); if (!nm.error) NOMAS = new Set(nm.data || []);
     if (error) { console.warn(error); $('sp-lista').innerHTML = '<p class="err">No se pudo cargar la lista de registrados.</p>'; return; }
     const lista = data || [];
     $('sp-n').textContent = lista.filter(c => !c.plan_otro_correo).length;
@@ -334,7 +338,7 @@ export function iniciarLeads(sb, $, esc) {
       lista.map(c => {
         const wa = waNum(digitos(c));
         const nota = c.plan_otro_correo ? '<br><span class="small"><b>Ya tiene plan con otro correo</b></span>' : c.plan_vencido ? '<br><span class="small"><b>Tuvo un plan antes</b></span>' : '';
-        const accion = c.plan_otro_correo ? '' : !wa ? '<br><span class="muted small">Sin WhatsApp</span>' : !c.acepta_whatsapp ? '<br><span class="muted small">No aceptó mensajes</span>'
+        const accion = c.plan_otro_correo ? '' : pidioNo(c) ? `<br><span class="small"><b>${AVISO_NO}</b></span>` : !wa ? '<br><span class="muted small">Sin WhatsApp</span>' : !c.acepta_whatsapp ? '<br><span class="muted small">No aceptó mensajes</span>'
           : `<br><a class="btn ghost" style="min-height:44px;padding:0 14px;width:auto;margin-top:6px" target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent(mensajeSinPlan(c))}">Escribirle</a>`;
         return `<tr><td><b>${esc(c.nombre || '(sin nombre)')}</b><br><span class="muted small">${esc(c.correo)}</span>${nota}${accion}</td><td>${esc(fmtF(c.creado))}<br><span class="muted small">${hace(c.creado)}</span></td>
           <td>${c.puntaje == null ? '<span class="muted">No lo ha hecho</span>' : `<b>${Math.round(c.puntaje)}</b> de ${c.diag_convocatoria === 'icfes-saber11' ? '500 · Saber 11' : '100'}`}</td></tr>`;
