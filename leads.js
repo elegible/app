@@ -29,17 +29,21 @@ export function iniciarLeads(sb, $, esc) {
   }
   const correcta = p => { const q = BANCO.find(q => String(q[1]).slice(0, 140) === p); return q ? { txt: q[2][q[3]], nota: q[4] } : null; };
 
+  let CLIENTES = new Set();
   async function recientes() {
     $('l-recientes').innerHTML = '<p class="muted">Cargando…</p>';
     const { data, error } = await sb.from('diagnosticos').select('*').order('creado', { ascending: false }).limit(300);
     if (error) { console.warn(error); $('l-recientes').innerHTML = errorLectura; return; }
     CACHE = data || [];
+    const cl = await sb.rpc('admin_diagnosticos_de_clientes');
+    if (cl.error) console.warn(cl.error);
+    CLIENTES = new Set(cl.data || []);   // ya compraron: no se tratan como leads
     seguimiento();
     if (!CACHE.length) { $('l-recientes').innerHTML = '<p class="muted">Todavía no hay diagnósticos guardados.</p>'; return; }
     $('l-recientes').innerHTML = '<div class="tabla"><table><thead><tr><th>Fecha</th><th>Nombre</th><th>WhatsApp</th><th>Diagnóstico</th><th>Puntaje</th><th>Área más baja</th><th>Seguimiento</th></tr></thead><tbody>' +
       CACHE.slice(0, 40).map((r, k) => {
         const x = json(r.respuestas), detalle = r.convocatoria_id === 'icfes-saber11' ? 'Saber 11 · cal. ' + (x.calendario || '') : (x.cargo || '').split(' · ')[0];
-        return `<tr class="click" data-k="${k}"><td>${esc(fmtF(r.creado))}</td><td>${esc(r.nombre)}</td><td>${esc(r.whatsapp)}</td><td>${esc(detalle)}</td><td><b>${esc(Math.round(r.puntaje_total))}</b></td><td>${esc(masBaja(json(r.puntaje_por_eje)))}</td><td>${r.contactado_en ? '<span class="hecho">Contactado</span>' : '<span class="espera">Pendiente</span>'}</td></tr>`;
+        return `<tr class="click" data-k="${k}"><td>${esc(fmtF(r.creado))}</td><td>${esc(r.nombre)}</td><td>${esc(r.whatsapp)}</td><td>${esc(detalle)}</td><td><b>${esc(Math.round(r.puntaje_total))}</b></td><td>${esc(masBaja(json(r.puntaje_por_eje)))}</td><td>${CLIENTES.has(r.id) ? '<b>Cliente</b>' : r.contactado_en ? '<span class="hecho">Contactado</span>' : '<span class="espera">Pendiente</span>'}</td></tr>`;
       }).join('') + '</tbody></table></div>';
     $('l-recientes').querySelectorAll('tr.click').forEach(tr => tr.addEventListener('click', () => mostrar([CACHE[+tr.dataset.k]])));
   }
@@ -91,7 +95,7 @@ export function iniciarLeads(sb, $, esc) {
   // Agrupa por número de WhatsApp: una persona puede tener varios diagnósticos.
   function grupos() {
     const g = new Map();
-    CACHE.forEach(r => { const k = digitos(r) || r.id; if (!g.has(k)) g.set(k, []); g.get(k).push(r); });
+    CACHE.filter(r => !CLIENTES.has(r.id)).forEach(r => { const k = digitos(r) || r.id; if (!g.has(k)) g.set(k, []); g.get(k).push(r); });
     return [...g.values()];   // cada grupo viene del más reciente al más antiguo
   }
 
