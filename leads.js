@@ -52,7 +52,10 @@ export function iniciarLeads(sb, $, esc) {
   // ---------- Seguimiento: a quién escribirle hoy ----------
   const masAlta = ej => { const ks = Object.keys(ej); return ks.length ? ks.reduce((a, b) => ej[b] > ej[a] ? b : a) : ''; };
   const nombreDe = r => String(r.nombre || '').trim().split(/\s+/)[0] || '';
-  const digitos = r => String(r.whatsapp || '').replace(/\D/g, '');
+  // WhatsApp a veces entrega un código (CO.123…) en vez del celular: con ese no se puede abrir un chat.
+  const sinCel = r => /[a-z]/i.test(String(r.whatsapp || ''));
+  const digitos = r => sinCel(r) ? '' : String(r.whatsapp || '').replace(/\D/g, '');
+  const AVISO_CEL = 'WhatsApp no nos dio su celular. Se le responde cuando vuelva a escribirle al bot.';
   const waNum = d => d.length === 10 ? '57' + d : d;   // celulares de Colombia sin indicativo
   const hace = f => {
     const h = Math.floor((Date.now() - new Date(f)) / 36e5);
@@ -123,7 +126,7 @@ export function iniciarLeads(sb, $, esc) {
       const r = rs[0], d = digitos(r), ej = json(r.puntaje_por_eje);
       const wa = d ? `https://wa.me/${esc(waNum(d))}?text=${encodeURIComponent(mensaje(r))}` : '';
       return `<div class="seg"><div class="quien"><b>${esc(r.nombre)}</b> · ${esc(Math.round(r.puntaje_total))} puntos${masBaja(ej) ? ' · reforzar ' + esc(masBaja(ej)) : ''}
-          <div class="muted small">${esc(r.whatsapp || 'sin WhatsApp')} · <span class="espera">${esc(hace(r.creado))}</span>${rs.length > 1 ? ' · ' + rs.length + ' diagnósticos' : ''}</div></div>
+          <div class="muted small">${esc(sinCel(r) ? 'sin celular' : r.whatsapp || 'sin WhatsApp')} · <span class="espera">${esc(hace(r.creado))}</span>${rs.length > 1 ? ' · ' + rs.length + ' diagnósticos' : ''}</div></div>
         <div class="acciones">${wa ? `<a class="btn" target="_blank" rel="noopener" href="${wa}" data-p="${k}">Escribir por WhatsApp</a>` : ''}
           <button class="btn ghost" type="button" data-hecho="${k}">Marcar contactado</button>
           <button class="btn ghost" type="button" data-ver="${k}">Ver errores</button></div></div>`;
@@ -145,7 +148,7 @@ export function iniciarLeads(sb, $, esc) {
           return `<div class="seg"><div class="quien"><b>${esc(r.nombre)}</b> · ${esc(Math.round(r.puntaje_total))} puntos
               <div class="muted small">contactado ${esc(hace(r.contactado_en))}</div>
               ${hist.map(x => `<div class="muted small">${x.origen === 'tu' ? '✓ Tú: ' + esc((SEGUIR.find(([c]) => c === x.clave) || [])[1] || x.clave).toLowerCase() : 'Bot: ' + esc(BOT[x.clave] || x.clave)} · ${esc(fmtF(x.creado))}</div>`).join('')}
-              ${histOk ? `<div class="small"><b>${esc(aviso)}</b></div>` : ''}</div>
+              ${!d ? `<div class="small"><b>${esc(sinCel(r) ? AVISO_CEL : 'No tenemos su celular.')}</b></div>` : histOk ? `<div class="small"><b>${esc(aviso)}</b></div>` : ''}</div>
             <div class="acciones">${botones}${d && falta ? `<button class="btn ghost" type="button" data-ya="${k}" data-c="${falta[0]}">Marcar «${falta[1]}» como enviado</button>` : ''}${mios.length ? `<button class="btn ghost" type="button" data-quitar="${k}" data-c="${mios[0][0]}">Quitar marca de «${mios[0][1]}»</button>` : ''}<button class="btn ghost" type="button" data-deshacer="${k}">Deshacer contactado</button></div></div>`;
         }).join('');
     }
@@ -205,7 +208,7 @@ export function iniciarLeads(sb, $, esc) {
       <div style="text-align:right"><div class="big">${esc(Math.round(r.puntaje_total))}</div><div class="muted small">de ${icfes ? 500 : 100}${x.tiempo_segundos != null ? ' · ' + esc(mins(x.tiempo_segundos)) : ''}</div></div></div>`;
     h += '<div class="chips">' + Object.keys(ej).map(k => `<span class="chip${k === low ? ' low' : ''}">${esc(k)} ${esc(ej[k])}${icfes ? '' : '%'}</span>`).join('') + '</div>';
     if (rows.length > 1) h += `<p class="muted small">Tiene ${rows.length} diagnósticos; se muestra el más reciente.</p>`;
-    const wa = String(r.whatsapp || '').replace(/\D/g, '');
+    const wa = digitos(r);
     h += `<div class="acciones"><button class="btn" type="button" id="l-copiar">Copiar errores</button>${wa ? `<a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}">Abrir WhatsApp</a>` : ''}</div><p class="muted small" id="l-copiado"></p>`;
     h += `<p class="muted small">${errs.length} errores de ${items.length} preguntas${BANCO.length || icfes ? '' : ' · no se pudo cargar el banco, por eso no aparece la respuesta correcta'}</p>`;
     h += errs.map(i => { const c = icfes ? null : correcta(i.pregunta); return `<div class="e"><div class="a">${esc(i.area)}</div><div class="q">${esc(i.pregunta)}</div><div class="mal">Eligió: ${esc(i.elegida || '(sin respuesta)')}</div>${c ? `<div class="bien">Correcta: ${esc(c.txt)}</div><div class="muted small">${esc(c.nota)}</div>` : ''}</div>`; }).join('');
@@ -242,7 +245,7 @@ export function iniciarLeads(sb, $, esc) {
     const desde = new Date(Date.now() - 7 * 864e5).toISOString();
     const { data, error } = await sb.from('eventos').select('tipo,sesion,pregunta,src,cargo,puntaje,creado,pais,robot').gte('creado', desde).limit(50000);
     if (error) { console.warn(error); $('l-embudo').innerHTML = errorLectura; return; }
-    rapidos((data || []).filter(e => e.tipo === 'wa_rapido'));
+    rapidos();
     portada((data || []).filter(e => String(e.tipo).startsWith('p_')));
     const fs = $('l-fsrc').value, set = {}, src = {};
     (data || []).filter(e => !fs || (e.src || 'directo') === fs).forEach(e => {
@@ -270,13 +273,16 @@ export function iniciarLeads(sb, $, esc) {
     mostrar(data);
   });
   // Quienes pidieron el puntaje rápido por WhatsApp: no dejan fila en diagnosticos, solo el evento.
-  function rapidos(rows) {
-    rows.sort((a, b) => String(b.creado).localeCompare(String(a.creado)));
-    const vistos = new Set(), u = rows.filter(e => !vistos.has(e.sesion) && vistos.add(e.sesion));
-    if (!u.length) { $('l-rapidos').innerHTML = '<p class="muted">Nadie en los últimos 7 días.</p>'; return; }
-    $('l-rapidos').innerHTML = '<div class="tabla"><table><thead><tr><th>Fecha</th><th>Fuente</th><th>Puntaje (12 preg.)</th><th>Cargo</th></tr></thead><tbody>' +
-      u.map(e => `<tr><td>${esc(fmtF(e.creado))}</td><td>${esc(e.src || 'directo')}</td><td>${e.puntaje == null ? '<span class="muted">—</span>' : '<b>' + e.puntaje + '</b>'}</td><td>${esc(e.cargo || '')}</td></tr>`).join('') +
-      '</tbody></table></div>';
+  const EST = { cliente: ['Cliente', 'Ya compró.'], seguimiento: ['En seguimiento', 'Ya lo contactaste. Mira arriba, en «En seguimiento».'], por_contactar: ['Por contactar', 'Está arriba, en «Por contactar».'], sin_celular: ['Sin celular', AVISO_CEL] };
+  async function rapidos() {
+    const { data, error } = await sb.rpc('admin_puntajes_rapidos');
+    if (error) { console.warn(error); $('l-rapidos').innerHTML = '<p class="err">No se pudo cargar esta lista.</p>'; return; }
+    const con = (data || []).filter(e => e.estado !== 'no_envio'), sin = (data || []).length - con.length;
+    const nota = sin ? `<p class="muted small" style="margin-top:10px">${sin === 1 ? 'Otra persona tocó' : 'Otras ' + sin + ' personas tocaron'} el botón, pero su mensaje no llegó al bot. Sin nombre ni celular, no hay a quién escribirle.</p>` : '';
+    $('l-rapidos').innerHTML = (con.length ? con.map(e => { const [t, x] = EST[e.estado] || [e.estado, ''];
+      return `<div class="seg"><div class="quien"><b>${esc(e.nombre || 'Sin nombre')}</b>${e.puntaje == null ? '' : ' · ' + esc(e.puntaje) + ' de 100'} <span class="chip">${esc(t)}</span>
+        <div class="muted small">${esc(fmtF(e.creado))} · ${esc(e.src || 'directo')}${e.cargo ? ' · ' + esc(e.cargo) : ''}</div><div class="small">${esc(x)}</div></div></div>`; }).join('')
+      : '<p class="muted">Nadie en los últimos 7 días.</p>') + nota;
   }
   $('l-fsrc').addEventListener('change', embudo);
   $('l-actualizar').addEventListener('click', () => { recientes(); embudo(); });
