@@ -38,6 +38,7 @@ export function iniciarLeads(sb, $, esc) {
     const cl = await sb.rpc('admin_diagnosticos_de_clientes');
     if (cl.error) console.warn(cl.error);
     CLIENTES = new Set(cl.data || []);   // ya compraron: no se tratan como leads
+    await cargarHistorial();
     seguimiento();
     if (!CACHE.length) { $('l-recientes').innerHTML = '<p class="muted">Todavía no hay diagnósticos guardados.</p>'; return; }
     $('l-recientes').innerHTML = '<div class="tabla"><table><thead><tr><th>Fecha</th><th>Nombre</th><th>WhatsApp</th><th>Diagnóstico</th><th>Puntaje</th><th>Área más baja</th><th>Seguimiento</th></tr></thead><tbody>' +
@@ -72,7 +73,8 @@ export function iniciarLeads(sb, $, esc) {
 
   // ---------- Mensajes de cierre (después de enviar el resultado y el plan) ----------
   const PRECIO = 'COP 99.000', PRECIO_NORMAL = 'COP 149.000';
-  const linkPago = () => { try { return (localStorage.getItem('elegible-link-pago') || '').trim(); } catch (e) { return ''; } };
+  let ENLACE = '';
+  const linkPago = () => ENLACE;
   const lineaPago = () => linkPago() ? `Aquí está tu enlace de pago: ${linkPago()}` : '¿Te reenvío el enlace de pago?';
   const SEGUIR = [
     ['amable', 'Recordatorio amable', r => {
@@ -88,9 +90,17 @@ export function iniciarLeads(sb, $, esc) {
       `Hola ${nombreDe(r)} 🙂 Último recordatorio de mi parte sobre el precio fundador de Elegible.\n\nEl plan cuesta ${PRECIO} hasta el 31 de diciembre; desde el 1 de enero pasa a ${PRECIO_NORMAL}.\n\n` +
       `Si este no es el momento, no hay problema: me dices y no te escribo más.${linkPago() ? ' Y si quieres aprovechar ese precio, este es el enlace: ' + linkPago() : ' Y si quieres aprovechar ese precio, respóndeme y te envío el enlace de pago.'}\n\n¡Mucho éxito en el concurso! 🍀`]
   ];
-  // Registro de qué recordatorio se envió y cuándo (se guarda en este dispositivo).
-  const enviados = () => { try { return JSON.parse(localStorage.getItem('elegible-seguimiento') || '{}'); } catch (e) { return {}; } };
-  const anotar = (id, k) => { try { const e = enviados(); (e[id] = e[id] || {})[k] = new Date().toISOString(); localStorage.setItem('elegible-seguimiento', JSON.stringify(e)); } catch (e) {} };
+  // Recordatorios enviados a mano y los que ya envió el bot, por celular (se guardan en la base de datos).
+  let HIST = {}, histOk = true;
+  const BOT = { elegible_seguimiento_diagnostico: 'su resultado', elegible_seguimiento_oferta: 'la oferta', elegible_seguimiento_cierre: 'cierre' };
+  const diez = r => digitos(r).slice(-10);
+  async function cargarHistorial() {
+    const [h, l] = await Promise.all([sb.rpc('admin_historial_recordatorios'), sb.rpc('admin_enlace_pago')]);
+    if (h.error) console.warn(h.error); if (l.error) console.warn(l.error);
+    histOk = !h.error; HIST = {};
+    (h.data || []).forEach(x => (HIST[x.num10] = HIST[x.num10] || []).push(x));
+    if (!l.error) ENLACE = l.data || '';
+  }
 
   // Agrupa por número de WhatsApp: una persona puede tener varios diagnósticos.
   function grupos() {
@@ -119,20 +129,24 @@ export function iniciarLeads(sb, $, esc) {
           <button class="btn ghost" type="button" data-ver="${k}">Ver errores</button></div></div>`;
     }).join('');
     if (hechos.length) {
-      const env = enviados();
       h += `<h3 style="margin:22px 0 4px">En seguimiento<span class="dot">.</span> <span class="chip">${hechos.length}</span></h3>
-        <p class="muted small" style="margin:0">Ya recibieron su resultado. Envía los recordatorios en orden: amable hoy, valor a los 2 días y último llamado a los 4.</p>
+        <p class="muted small" style="margin:0">Ya recibieron su resultado. Máximo 3 recordatorios por persona, sumando los tuyos y los del bot, con 2 días entre uno y otro.</p>${histOk ? '' : '<p class="err">No se pudo cargar qué recordatorios se enviaron. Actualiza antes de escribir.</p>'}
         <form id="f-pago" class="fila" style="margin:10px 0" novalidate><label style="flex:1">Enlace de pago (se incluye en los mensajes)<input id="l-pago" placeholder="https://checkout.wompi.co/l/..." value="${esc(linkPago())}"></label><button class="btn ghost" type="submit">Guardar</button></form>` +
         hechos.slice(0, 40).map((rs, k) => {
-          const r = rs[0], d = digitos(r), log = env[r.id] || {};
+          const r = rs[0], d = digitos(r), hist = HIST[diez(r)] || [], log = {};
+          hist.filter(x => x.origen === 'tu').forEach(x => { log[x.clave] = x.creado; });
           const botones = SEGUIR.map(([clave, titulo, fn]) => {
             const f = log[clave];
             return d ? `<a class="btn${f ? ' ghost' : ''}" target="_blank" rel="noopener" data-s="${k}" data-c="${clave}" href="https://wa.me/${esc(waNum(d))}?text=${encodeURIComponent(fn(r))}">${f ? '✓ ' : ''}${titulo}</a>` : '';
           }).join('');
-          const ult = SEGUIR.map(([c, t]) => log[c] ? t.toLowerCase() + ' ' + fmtF(log[c]) : '').filter(Boolean).pop();
+          const falta = SEGUIR.find(([c]) => !log[c]), mios = SEGUIR.filter(([c]) => log[c]).sort((a, b) => new Date(log[b[0]]) - new Date(log[a[0]]));
+          const ultimo = Math.max(new Date(r.contactado_en), ...hist.map(x => new Date(x.creado))), libre = ultimo + 2 * 864e5;
+          const aviso = hist.length >= 3 ? 'Ya recibió 3 recordatorios. Mejor no escribirle más.' : libre > Date.now() ? 'Espera hasta el ' + fmtF(libre) + ' para escribirle de nuevo.' : 'Ya puedes escribirle.';
           return `<div class="seg"><div class="quien"><b>${esc(r.nombre)}</b> · ${esc(Math.round(r.puntaje_total))} puntos
-              <div class="muted small">contactado ${esc(hace(r.contactado_en))}${ult ? ' · último: ' + esc(ult) : ''}</div></div>
-            <div class="acciones">${botones}<button class="btn ghost" type="button" data-deshacer="${k}">Deshacer</button></div></div>`;
+              <div class="muted small">contactado ${esc(hace(r.contactado_en))}</div>
+              ${hist.map(x => `<div class="muted small">${x.origen === 'tu' ? '✓ Tú: ' + esc((SEGUIR.find(([c]) => c === x.clave) || [])[1] || x.clave).toLowerCase() : 'Bot: ' + esc(BOT[x.clave] || x.clave)} · ${esc(fmtF(x.creado))}</div>`).join('')}
+              ${histOk ? `<div class="small"><b>${esc(aviso)}</b></div>` : ''}</div>
+            <div class="acciones">${botones}${d && falta ? `<button class="btn ghost" type="button" data-ya="${k}" data-c="${falta[0]}">Marcar «${falta[1]}» como enviado</button>` : ''}${mios.length ? `<button class="btn ghost" type="button" data-quitar="${k}" data-c="${mios[0][0]}">Quitar marca de «${mios[0][1]}»</button>` : ''}<button class="btn ghost" type="button" data-deshacer="${k}">Deshacer contactado</button></div></div>`;
         }).join('');
     }
     h += '<p class="err hidden" id="e-seg" role="alert"></p>';
@@ -155,14 +169,20 @@ export function iniciarLeads(sb, $, esc) {
       recientes();
     };
     caja.querySelectorAll('[data-hecho]').forEach(b => b.addEventListener('click', () => marcar(pend[+b.dataset.hecho], true, b)));
-    caja.querySelectorAll('a[data-s]').forEach(a => a.addEventListener('click', () => {
-      anotar(hechos[+a.dataset.s][0].id, a.dataset.c); setTimeout(seguimiento, 300);
-    }));
+    const guardar = async (k, clave, quitar) => {
+      const { error } = await sb.rpc('admin_recordatorio', { p_id: hechos[+k][0].id, p_clave: clave, p_quitar: quitar });
+      if (error) { console.warn(error); const e = $('e-seg'); if (e) { e.textContent = 'No se guardó la marca del recordatorio. Usa el botón «Marcar como enviado».'; e.classList.remove('hidden'); } return; }
+      await cargarHistorial(); seguimiento();
+    };
+    caja.querySelectorAll('a[data-s]').forEach(a => a.addEventListener('click', () => guardar(a.dataset.s, a.dataset.c, false)));
+    caja.querySelectorAll('[data-ya]').forEach(b => b.addEventListener('click', () => { b.disabled = true; guardar(b.dataset.ya, b.dataset.c, false); }));
+    caja.querySelectorAll('[data-quitar]').forEach(b => b.addEventListener('click', () => { b.disabled = true; guardar(b.dataset.quitar, b.dataset.c, true); }));
     const fp = $('f-pago');
-    if (fp) fp.addEventListener('submit', e => {
+    if (fp) fp.addEventListener('submit', async e => {
       e.preventDefault();
-      try { localStorage.setItem('elegible-link-pago', $('l-pago').value.trim()); } catch (er) {}
-      seguimiento();
+      const { data, error } = await sb.rpc('admin_enlace_pago', { p_valor: $('l-pago').value.trim() });
+      if (error) { const x = $('e-seg'); x.textContent = /https/.test(error.message || '') ? 'El enlace debe empezar por https://' : 'No se pudo guardar el enlace.'; x.classList.remove('hidden'); x.scrollIntoView({ block: 'center' }); return; }
+      ENLACE = data || ''; seguimiento();
     });
     caja.querySelectorAll('[data-deshacer]').forEach(b => b.addEventListener('click', () => marcar(hechos[+b.dataset.deshacer], false, b)));
     caja.querySelectorAll('[data-ver]').forEach(b => b.addEventListener('click', () => mostrar(pend[+b.dataset.ver])));
