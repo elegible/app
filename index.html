@@ -168,6 +168,14 @@ tr.sel{background:var(--penbg)}
 .dudas summary{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:54px;font-weight:600;cursor:pointer;list-style:none}
 .dudas summary::-webkit-details-marker{display:none}.dudas summary::after{content:"+";color:var(--pen);font-size:24px;font-weight:400}.dudas details[open] summary::after{content:"–"}
 .dudas details p{margin:0 0 16px}
+.sem{border-bottom:1px solid var(--line)}.sem>summary{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:62px;padding:8px 0;cursor:pointer;list-style:none}
+.sem>summary::-webkit-details-marker{display:none}.sem small{display:block;color:var(--soft);font-size:14px;margin-top:2px}.sem>summary .chip{font-size:13px;margin-left:6px}
+.sem>summary::after{content:"+";color:var(--pen);font-size:24px;line-height:1}.sem[open]>summary::after{content:"–"}.sem>summary>span{flex:1}#mp-aviso{position:sticky;top:0;z-index:2;background:var(--bg)}#mp-aviso:not(:empty){padding:10px 0}
+.sem .ok{font-style:normal;font-weight:700;color:var(--pen);font-size:20px}.sem h3{font-size:18px;margin:22px 0 8px}.sem p,.sem li{line-height:1.5}
+.dia{border-left:3px solid var(--line);padding-left:14px;margin:18px 0}.dia p{margin:0 0 6px}
+.hecho{display:flex;align-items:center;gap:12px;min-height:48px;margin:0;font-weight:600;cursor:pointer}.hecho input{width:24px;height:24px;flex:0 0 auto;margin:0;accent-color:#1d5e4a}
+.resp summary{min-height:48px;display:flex;align-items:center;font-weight:600;color:var(--pen);text-decoration:underline;cursor:pointer}
+.sem summary:focus-visible{outline:3px solid var(--dot);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -280,6 +288,7 @@ tr.sel{background:var(--penbg)}
   <main id="v-inicio" class="hidden">
     <h1 id="saludo">Hola<span class="dot">.</span></h1>
     <div class="card" id="c-plan"></div>
+    <div class="card hidden" id="c-miplan"></div>
     <div class="card hidden" id="c-practica"></div>
     <div class="card hidden" id="c-simulacro"></div>
     <div class="card hidden" id="c-diag"></div>
@@ -288,6 +297,16 @@ tr.sel{background:var(--penbg)}
       <h2>Tu reporte semanal<span class="dot">.</span></h2>
       <p class="muted" id="t-reporte" style="margin:0"></p>
     </div>
+  </main>
+
+  <!-- Mi plan de estudio -->
+  <main id="v-miplan" class="hidden">
+    <div class="cab"><h1 style="margin:0">Mi plan<span class="dot">.</span></h1><button class="link" type="button" id="mp-volver">Volver</button></div>
+    <p class="muted small" id="mp-avance" style="margin:6px 0"></p>
+    <div class="track" style="margin:0 0 18px"><i id="mp-barra" style="width:2%"></i></div>
+    <p class="err" id="mp-aviso" role="status"></p>
+    <div id="mp-lista"></div>
+    <div class="acciones" id="mp-pdf" style="margin-top:18px"></div>
   </main>
 
   <!-- Simulacro -->
@@ -423,6 +442,6 @@ tr.sel{background:var(--penbg)}
   </main>
   <footer class="pie muted small"><a href="https://elegible.github.io/elegible/privacidad.html" target="_blank" rel="noopener">Política de privacidad</a> · Elegible</footer>
 </div>
-<script type="module" src="app.js?v=16"></script>
+<script type="module" src="app.js?v=17"></script>
 </body>
 </html>

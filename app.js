@@ -4,6 +4,7 @@ import { iniciarBot } from './bot.js?v=2';
 import { iniciarPractica } from './practica.js?v=3';
 import { iniciarSimulacro } from './simulacro.js?v=3';
 import { iniciarExperiencia } from './experiencia.js?v=1';
+import { iniciarPlan } from './plan.js?v=1';
 import { iniciarBienvenida } from './bienvenida.js?v=1';
 import { iniciarPortada } from './portada.js?v=2';
 
@@ -16,7 +17,7 @@ const WA_ELEGIBLE = '573001348259';
 const sb = createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const VISTAS = ['cargando', 'login', 'bienvenida', 'inicio', 'perfil', 'admin', 'leads', 'practica', 'simulacro'];
+const VISTAS = ['cargando', 'login', 'bienvenida', 'inicio', 'perfil', 'admin', 'leads', 'practica', 'simulacro', 'miplan'];
 const PLANES = { fundador: 'Fundador', basico: 'Básico', premium: 'Premium' };
 
 let usuario = null, perfil = null;
@@ -129,7 +130,7 @@ $('f-bienvenida').addEventListener('submit', async e => {
 // El botón abre el bot, que responde con el plan, el precio y el enlace de pago.
 const WA_PLAN = 'https://wa.me/573001387025?text=' + encodeURIComponent('Hola, quiero el plan Procuraduría');
 const FUNDADOR = () => new Date() < new Date('2027-01-01T00:00:00-05:00');
-let practica = null, simulacro = null, experiencia = null;
+let practica = null, simulacro = null, experiencia = null, plan = null;
 async function pintarInicio() {
   $('saludo').innerHTML = 'Hola, ' + esc(perfil.nombre.split(' ')[0]) + '<span class="dot">.</span>';
 
@@ -150,6 +151,11 @@ async function pintarInicio() {
        <p><a class="btn" href="${WA_PLAN}" target="_blank" rel="noopener">Quiero el plan</a></p>
        ${diag && diag.length ? '' : `<a class="btn ghost" href="${DIAGNOSTICO_URL}" target="_blank" rel="noopener">Hacer el diagnóstico gratis</a>`}
        <p style="margin:14px 0 0;text-align:center"><a class="link" href="${wa}" target="_blank" rel="noopener">Ya pagué, activar mi cuenta</a></p>`;
+
+  if (s) {
+    if (!plan) plan = iniciarPlan(sb, $, esc, ver, async () => { await pintarInicio(); ver('inicio'); }, `https://wa.me/${WA_ELEGIBLE}?text=` + encodeURIComponent(`Hola Elegible, soy ${perfil.nombre}. Quiero ver mi plan de estudio en la app.`));
+    plan.pintarTarjeta();
+  } else $('c-miplan').classList.add('hidden');
 
   if (s || perfil.rol === 'admin') {
     if (!practica) practica = iniciarPractica(sb, $, esc, ver, async () => { await pintarInicio(); ver('inicio'); });
