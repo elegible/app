@@ -243,7 +243,7 @@ tr.sel{background:var(--penbg)}
 
     <div class="card" id="entrar">
       <h2>Entra a tu preparación<span class="dot">.</span></h2>
-      <p class="muted small">Sin contraseñas: te enviamos un código a tu correo.</p>
+      <p class="muted small">Para quienes ya tienen su plan. Sin contraseñas: te enviamos un código a tu correo.</p>
       <form id="f-correo" novalidate>
         <label>Tu correo<input id="correo" type="email" autocomplete="email" inputmode="email" placeholder="nombre@correo.com"></label>
         <p class="err hidden" id="e-correo" role="alert"></p>
@@ -256,6 +256,10 @@ tr.sel{background:var(--penbg)}
         <button class="btn" type="submit">Entrar</button>
         <button class="link" type="button" id="cambiar-correo">Usar otro correo</button>
       </form>
+      <div style="border-top:1px solid var(--line);margin-top:18px;padding-top:16px">
+        <p style="margin:0 0 10px"><b>¿Primera vez aquí?</b></p>
+        <a class="btn ghost" data-diag data-m="p_diag" href="https://elegible.github.io/elegible/?src=portada">Haz tu diagnóstico gratis</a>
+      </div>
     </div>
 
     <nav aria-label="Conoce Elegible">
