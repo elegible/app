@@ -73,8 +73,14 @@ $('cambiar-correo').addEventListener('click', () => {
 });
 iniciarBienvenida($);
 iniciarPortada($, SB_URL, SB_KEY);
-$('hdr-entrar').addEventListener('click', () => $('ir-entrar').click());
-$('ir-entrar').addEventListener('click', () => { $('entrar').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('correo').focus({ preventScroll: true }); });
+function irRegistro(nuevo) {
+  $('t-registro').innerHTML = (nuevo ? 'Empieza gratis' : 'Entra con tu correo') + '<span class="dot">.</span>';
+  document.querySelector('#entrar .pasos').classList.toggle('hidden', !nuevo);
+  $('entrar').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('correo').focus({ preventScroll: true });
+}
+document.querySelectorAll('[data-ir-registro]').forEach(b => b.addEventListener('click', () => irRegistro(true)));
+$('hdr-entrar').addEventListener('click', () => irRegistro(false));
+$('ir-entrar').addEventListener('click', () => irRegistro(false));
 document.querySelectorAll('.reto [data-r]').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('.reto [data-r]').forEach(x => { x.disabled = true; if (x.dataset.r === 'no') x.classList.add('bien'); });
   const bien = b.dataset.r === 'no'; if (!bien) b.classList.add('mal');
@@ -131,6 +137,17 @@ $('f-bienvenida').addEventListener('submit', async e => {
 // El botón abre el bot, que responde con el plan, el precio y el enlace de pago.
 const WA_PLAN = 'https://wa.me/573001387025?text=' + encodeURIComponent('Hola, quiero el plan Procuraduría');
 const WA_S11 = 'https://wa.me/573001387025?text=' + encodeURIComponent('Hola, Elegible. Hice el diagnóstico Saber 11 y quiero mi plan personalizado.');
+const SRC_ELIGE = () => { let x = ''; try { x = localStorage.getItem('elegible-src') || ''; } catch (e) {} return 'app' + (x ? '-' + x : '').slice(0, 16); };
+// Los diagnósticos están en el mismo sitio: se les dejan los datos de la cuenta para que no los pidan otra vez
+// y el resultado quede unido a este correo.
+function precargarDiagnostico() {
+  const wa = (perfil.whatsapp || '').replace(/^57/, '');
+  try {
+    const d = JSON.parse(localStorage.getItem('elegible-diag') || 'null') || {};
+    localStorage.setItem('elegible-diag', JSON.stringify({ ...d, nombre: perfil.nombre, wa, correo: usuario.email }));
+    localStorage.setItem('dx-s11-contacto', JSON.stringify({ wa, correo: usuario.email, okwa: !!perfil.acepta_whatsapp }));
+  } catch (e) {}
+}
 const FUNDADOR = () => new Date() < new Date('2027-01-01T00:00:00-05:00');
 let practica = null, simulacro = null, experiencia = null, plan = null;
 async function pintarInicio() {
@@ -144,9 +161,9 @@ async function pintarInicio() {
   const s = (subs || [])[0];
   const wa = `https://wa.me/${WA_ELEGIBLE}?text=` + encodeURIComponent(`Hola Elegible, soy ${perfil.nombre} (${usuario.email}). Ya pagué y quiero activar mi cuenta.`);
   const elige = `<h2>Elige tu diagnóstico<span class="dot">.</span></h2>
-       <p class="muted small">Es gratis. Al final escribe este mismo correo y tu resultado aparece aquí.</p>
-       <a class="ruta" href="${DIAGNOSTICO_URL}?src=app-elige" target="_blank" rel="noopener"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/></svg></span><span class="txt"><b>Procuraduría</b><span>Concurso de méritos. Empiezas con 12 preguntas.</span><span class="meta"><em>Gratis</em><em class="oro">10 min</em></span></span><i aria-hidden="true">›</i></a>
-       <a class="ruta" href="https://elegible.github.io/icfes/?src=app-elige" target="_blank" rel="noopener"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c2 2 10 2 12 0v-5M22 9v6"/></svg></span><span class="txt"><b>Saber 11 (Icfes)</b><span>Para estudiantes. Tu puntaje por área.</span><span class="meta"><em>Gratis</em><em class="oro">50 preguntas</em></span></span><i aria-hidden="true">›</i></a>
+       <p class="muted small">Es gratis. Al terminar, tu resultado aparece aquí.</p>
+       <a class="ruta" href="${DIAGNOSTICO_URL}?src=${SRC_ELIGE()}" data-dx="pgn"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/></svg></span><span class="txt"><b>Procuraduría</b><span>Concurso de méritos. Empiezas con 12 preguntas.</span><span class="meta"><em>Gratis</em><em class="oro">10 min</em></span></span><i aria-hidden="true">›</i></a>
+       <a class="ruta" href="https://elegible.github.io/icfes/?src=${SRC_ELIGE()}" data-dx="s11"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c2 2 10 2 12 0v-5M22 9v6"/></svg></span><span class="txt"><b>Saber 11 (Icfes)</b><span>Para estudiantes. Tu puntaje por área.</span><span class="meta"><em>Gratis</em><em class="oro">50 preguntas</em></span></span><i aria-hidden="true">›</i></a>
        <div class="ruta pronto" aria-disabled="true"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="txt"><b>Más concursos</b><span>Próximamente.</span></span></div>`;
   const dx = (diag || [])[0];
   const s11 = dx && dx.convocatoria_id === 'icfes-saber11';
@@ -165,8 +182,8 @@ async function pintarInicio() {
     ? `<span class="pill">Plan ${esc(PLANES[s.plan] || s.plan)} activo</span><p style="margin-top:10px">Tienes acceso hasta el <b>${new Date(s.vence + 'T00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })}</b>.</p>`
     : `${dx ? (s11 ? ofertaS11 : ofertaPGN) : elige}
        <p style="margin:14px 0 0;text-align:center"><a class="link" href="${wa}" target="_blank" rel="noopener">Ya pagué, activar mi cuenta</a></p>`;
-  $('c-elige').innerHTML = !s && dx ? elige.replace('Elige tu diagnóstico', 'Otro diagnóstico') : '';
-  $('c-elige').classList.toggle('hidden', !!s || !dx);
+  $('c-elige').classList.add('hidden');
+  document.querySelectorAll('[data-dx]').forEach(a => a.addEventListener('click', precargarDiagnostico));
 
   if (s) {
     if (!plan) plan = iniciarPlan(sb, $, esc, ver, async () => { await pintarInicio(); ver('inicio'); }, `https://wa.me/${WA_ELEGIBLE}?text=` + encodeURIComponent(`Hola Elegible, soy ${perfil.nombre}. Quiero ver mi plan de estudio en la app.`));

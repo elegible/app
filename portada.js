@@ -12,7 +12,8 @@ export function iniciarPortada($, url, llave) {
     try { fetch(url + '/rest/v1/eventos', { method: 'POST', keepalive: true, headers: { apikey: llave, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ sesion: ses, tipo, src: src || null }) }).catch(() => {}); } catch (e) {}
   }
 
-  // El diagnóstico sabe que la persona viene de la portada y de qué enlace
+  // Se guarda de qué enlace llegó, para que el diagnóstico elegido dentro de la app lo registre
+  if (src) { try { localStorage.setItem('elegible-src', src); } catch (e) {} }
   document.querySelectorAll('[data-diag]').forEach(a => { a.href = 'https://elegible.github.io/elegible/?src=portada' + (src ? '-' + src : ''); });
   document.querySelectorAll('[data-s11]').forEach(a => { a.href = 'https://elegible.github.io/icfes/?src=portada' + (src ? '-' + src : ''); });
   document.querySelectorAll('#v-login [data-m]').forEach(a => a.addEventListener('click', () => medir(a.dataset.m)));

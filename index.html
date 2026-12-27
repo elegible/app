@@ -204,6 +204,8 @@ input:focus,select:focus{border-color:var(--pen)}
 .confianza svg{display:block;margin:0 auto 6px;width:22px;height:22px;fill:none;stroke:var(--pen);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #saludo{margin-bottom:4px}.sub-saludo{margin:0 0 18px}
 .pie{border-top:1px solid var(--line);padding-top:18px}
+.pasos{margin:4px 0 16px;padding-left:22px;color:var(--soft);font-size:15px}.pasos li{margin:3px 0}
+#entrar{scroll-margin-top:84px}
 </style>
 </head>
 <body>
@@ -226,11 +228,29 @@ input:focus,select:focus{border-color:var(--pen)}
       <div class="eli-ctl"><button type="button" id="eli-voz" data-m="p_voz">Escuchar a Eli</button><button type="button" id="eli-pausa">Pausar</button></div>
       <button type="button" class="link" id="eli-ver">Ver la bienvenida de Eli</button>
       <h1><span class="saludo-eli">Hola, soy Eli. </span>¿Vemos cómo vas para tu concurso<span class="dot">?</span></h1>
-      <p>Empiezas con 12 preguntas (unos 10 minutos) y ves tu primer puntaje para la Procuraduría. Si quieres, sigues hasta las 48 para ver tu desglose por área.</p>
-      <a class="btn" data-diag data-m="p_diag" href="https://elegible.github.io/elegible/?src=portada">Hacer el diagnóstico gratis</a>
-      <a class="btn wa" data-m="p_wa" href="https://wa.me/573001387025?text=Hola%2C%20quiero%20hacer%20el%20diagn%C3%B3stico%20gratis" target="_blank" rel="noopener">Prefiero hacerlo por WhatsApp</a>
-      <button class="link" type="button" id="ir-entrar">Entrar con mi correo</button>
+      <p>Diagnóstico gratis para el concurso de la <b>Procuraduría</b> o el <b>Saber 11</b>. Creas tu cuenta con tu correo, eliges tu prueba y ves tu puntaje por área.</p>
+      <button class="btn" type="button" data-ir-registro data-m="p_diag">Hacer mi diagnóstico gratis</button>
+      <button class="link" type="button" id="ir-entrar" data-m="p_ya_cuenta">Ya tengo cuenta: entrar</button>
     </section>
+
+    <div class="card" id="entrar">
+      <h2 id="t-registro">Empieza gratis<span class="dot">.</span></h2>
+      <ol class="pasos"><li>Escribe tu correo y te enviamos un código.</li><li>Completa tus datos.</li><li>Elige tu diagnóstico: Procuraduría o Saber 11.</li></ol>
+      <form id="f-correo" novalidate>
+        <label>Tu correo<input id="correo" type="email" autocomplete="email" inputmode="email" placeholder="nombre@correo.com"></label>
+        <p class="err hidden" id="e-correo" role="alert"></p>
+        <button class="btn" type="submit">Enviarme el código</button>
+      </form>
+      <form id="f-codigo" class="hidden" novalidate>
+        <p>Te enviamos un correo a <b id="correo-enviado"></b>. Escribe aquí el código, o toca el enlace del correo desde este mismo celular. Revisa también la carpeta de spam.</p>
+        <label>Código<input id="codigo" class="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="••••••"></label>
+        <p class="err hidden" id="e-codigo" role="alert"></p>
+        <button class="btn" type="submit">Entrar</button>
+        <button class="link" type="button" id="cambiar-correo">Usar otro correo</button>
+      </form>
+      <p class="muted small" style="margin:14px 0 0;text-align:center">¿Ya tienes cuenta o ya pagaste? Entra con el mismo correo y vas directo a tu preparación.</p>
+    </div>
+
 
     <ul class="confianza" aria-label="Por qué Elegible">
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Diagnóstico gratis</li>
@@ -238,14 +258,13 @@ input:focus,select:focus{border-color:var(--pen)}
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/></svg>Garantía de 14 días</li>
     </ul>
 
-    <a class="ruta s11" data-s11 data-m="p_saber11" href="https://elegible.github.io/icfes/?src=portada"><span><b>¿Presentas el Saber 11?</b><span>Diagnóstico gratis de 50 preguntas: tu puntaje por área y qué reforzar.</span></span><i aria-hidden="true">›</i></a>
 
     <section class="reto" aria-label="Pregunta de ejemplo">
       <p class="small">Ponte a prueba</p>
       <p class="q">¿El Defensor del Pueblo depende del Procurador?</p>
       <div class="ops"><button type="button" data-r="si">Sí, depende</button><button type="button" data-r="no">No, es autónomo</button></div>
       <p class="exp hidden" id="reto-exp" role="status"></p>
-      <a class="btn hidden" id="reto-sigue" data-diag data-m="p_diag" href="https://elegible.github.io/elegible/?src=portada">Seguir con mi diagnóstico</a>
+      <button class="btn hidden" type="button" id="reto-sigue" data-ir-registro data-m="p_diag_reto">Hacer mi diagnóstico gratis</button>
     </section>
 
     <section class="dentro" aria-labelledby="t-dentro">
@@ -271,34 +290,12 @@ input:focus,select:focus{border-color:var(--pen)}
       <h2 id="t-dudas">Antes de decidir<span class="dot">.</span></h2>
       <details><summary>¿Me sirve para mi cargo?</summary><p>Tu plan se arma con el cargo al que te inscribiste. Las preguntas de la app son generales, iguales para todos los cargos: Constitución, régimen disciplinario, función pública, estructura de la Procuraduría, gestión documental y competencias comportamentales. Las específicas de cada cargo las vamos agregando; si quieres saber si ya están las del tuyo, escríbenos. Si tu cargo pide bachillerato o menos, escríbenos antes de pagar: la Procuraduría puede cambiar la prueba escrita por una práctica.</p></details>
       <details><summary>¿Cuánto tiempo necesito al día?</summary><p>Tú pones el ritmo. La práctica diaria son 15 preguntas y puedes hacerlas desde el celular.</p></details>
-      <details><summary>¿Cómo pago y cuándo entro?</summary><p>Te enviamos el enlace de pago por WhatsApp. Cuando confirmamos el pago, entras a la app con tu correo y empiezas a practicar.</p></details>
+      <details><summary>¿Cómo pago y cuándo entro?</summary><p>Te enviamos el enlace de pago por WhatsApp. Cuando confirmamos el pago, tu plan se activa en tu cuenta y entras con el mismo correo.</p></details>
       <details><summary>¿Cómo funciona la garantía?</summary><p>Tienes 14 días desde que recibes tu plan completo. Si sientes que no te sirve, nos escribes por WhatsApp y te devolvemos el 100 %.</p></details>
       <details><summary>¿Es un curso oficial?</summary><p>No. Elegible es un servicio privado y no está afiliado a la Procuraduría. Te ayudamos a prepararte, pero nadie puede garantizarte el cargo.</p></details>
     </section>
 
-    <div class="card" id="entrar">
-      <h2>Entra con tu correo<span class="dot">.</span></h2>
-      <p class="muted small">Sin contraseñas: escribe tu correo y te enviamos un código. Si es tu primera vez, tu cuenta se crea sola y adentro eliges tu diagnóstico gratis.</p>
-      <form id="f-correo" novalidate>
-        <label>Tu correo<input id="correo" type="email" autocomplete="email" inputmode="email" placeholder="nombre@correo.com"></label>
-        <p class="err hidden" id="e-correo" role="alert"></p>
-        <button class="btn" type="submit">Enviarme el código</button>
-      </form>
-      <form id="f-codigo" class="hidden" novalidate>
-        <p>Te enviamos un correo a <b id="correo-enviado"></b>. Escribe aquí el código, o toca el enlace del correo desde este mismo celular. Revisa también la carpeta de spam.</p>
-        <label>Código<input id="codigo" class="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="••••••"></label>
-        <p class="err hidden" id="e-codigo" role="alert"></p>
-        <button class="btn" type="submit">Entrar</button>
-        <button class="link" type="button" id="cambiar-correo">Usar otro correo</button>
-      </form>
-      <div style="border-top:1px solid var(--line);margin-top:18px;padding-top:16px">
-        <p style="margin:0 0 10px"><b>¿Primera vez aquí?</b></p>
-        <a class="btn ghost" data-diag data-m="p_diag" href="https://elegible.github.io/elegible/?src=portada">Haz tu diagnóstico gratis</a>
-      </div>
-    </div>
-
     <nav aria-label="Conoce Elegible">
-      <a class="ruta" data-s11 data-m="p_saber11" href="https://elegible.github.io/icfes/?src=portada"><span><b>Diagnóstico Saber 11</b><span>Gratis, para estudiantes que presentan el Icfes.</span></span><i aria-hidden="true">›</i></a>
       <a class="ruta" data-m="p_linea" href="https://wa.me/573001348259?text=Hola%20Elegible%2C%20tengo%20una%20pregunta" target="_blank" rel="noopener"><span><b>Escríbenos por WhatsApp</b><span>Te respondemos dudas sobre el plan o tu cuenta.</span></span><i aria-hidden="true">›</i></a>
     </nav>
     <p class="muted small" style="margin-top:16px">Elegible es un servicio privado de preparación. No está afiliado a la Procuraduría ni al Icfes.</p>
