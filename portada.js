@@ -6,6 +6,7 @@ export function iniciarPortada($, url, llave) {
   let ses; try { ses = sessionStorage.getItem('elegible-portada'); } catch (e) {}
   if (!ses) { ses = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); try { sessionStorage.setItem('elegible-portada', ses); } catch (e) {} }
   const vistos = new Set();
+  window.elegibleMedir = t => medir(t);   // pasos después de la portada: código, datos y diagnóstico elegido
   function medir(tipo) {
     if (vistos.has(tipo)) return; vistos.add(tipo);   // una vez por visita
     if (!enVivo) return;

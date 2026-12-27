@@ -1,12 +1,12 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-import { iniciarLeads } from './leads.js?v=18';
+import { iniciarLeads } from './leads.js?v=19';
 import { iniciarBot } from './bot.js?v=3';
 import { iniciarPractica } from './practica.js?v=3';
 import { iniciarSimulacro } from './simulacro.js?v=3';
 import { iniciarExperiencia } from './experiencia.js?v=1';
 import { iniciarPlan } from './plan.js?v=1';
 import { iniciarBienvenida } from './bienvenida.js?v=1';
-import { iniciarPortada } from './portada.js?v=2';
+import { iniciarPortada } from './portada.js?v=3';
 
 // Llaves públicas: pueden ir en el navegador. La llave secreta NUNCA va aquí.
 const SB_URL = 'https://wveuoziiscxvokplnvjk.supabase.co';
@@ -54,6 +54,7 @@ $('f-correo').addEventListener('submit', async e => {
   ocupado(e.target, false);
   if (err) return error('e-correo', traducir(err));
   correoPendiente = correo;
+  try { window.elegibleMedir && window.elegibleMedir('p_codigo'); } catch (e) {}
   $('correo-enviado').textContent = correo;
   $('f-correo').classList.add('hidden'); $('f-codigo').classList.remove('hidden');
   $('codigo').focus();
@@ -130,6 +131,7 @@ $('f-bienvenida').addEventListener('submit', async e => {
   }).eq('id', usuario.id);
   ocupado(e.target, false);
   if (err) { console.warn(err); return error('e-bienvenida', traducir(err)); }
+  try { window.elegibleMedir && window.elegibleMedir('p_cuenta'); } catch (e) {}
   entrar();
 });
 
@@ -183,7 +185,7 @@ async function pintarInicio() {
     : `${dx ? (s11 ? ofertaS11 : ofertaPGN) : elige}
        <p style="margin:14px 0 0;text-align:center"><a class="link" href="${wa}" target="_blank" rel="noopener">Ya pagué, activar mi cuenta</a></p>`;
   $('c-elige').classList.add('hidden');
-  document.querySelectorAll('[data-dx]').forEach(a => a.addEventListener('click', precargarDiagnostico));
+  document.querySelectorAll('[data-dx]').forEach(a => a.addEventListener('click', () => { precargarDiagnostico(); try { window.elegibleMedir && window.elegibleMedir('p_elige_' + a.dataset.dx); } catch (e) {} }));
 
   if (s) {
     if (!plan) plan = iniciarPlan(sb, $, esc, ver, async () => { await pintarInicio(); ver('inicio'); }, `https://wa.me/${WA_ELEGIBLE}?text=` + encodeURIComponent(`Hola Elegible, soy ${perfil.nombre}. Quiero ver mi plan de estudio en la app.`));

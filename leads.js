@@ -242,7 +242,8 @@ export function iniciarLeads(sb, $, esc) {
     $('l-detalle').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  const ACCIONES = [['p_visita', 'Vieron la portada'], ['p_diag', 'Fueron al diagnóstico'], ['p_wa', 'Prefirieron WhatsApp'], ['p_plan', 'Tocaron «Quiero el plan»'], ['p_reto', 'Respondieron la pregunta'], ['p_voz', 'Escucharon a Eli'], ['p_entrar', 'Fueron a entrar con su correo'], ['p_saber11', 'Fueron a Saber 11'], ['p_linea', 'Escribieron a la línea principal']];
+  const ACCIONES = [['p_visita', 'Vieron la portada'], ['p_diag', 'Tocaron «Hacer mi diagnóstico»'], ['p_diag_reto', 'Tocaron el diagnóstico tras la pregunta'], ['p_entrar', 'Escribieron en la casilla del correo'], ['p_codigo', 'Pidieron el código (nuevos y de regreso)'], ['p_cuenta', 'Completaron sus datos (cuenta nueva)'], ['p_elige_pgn', 'Eligieron el diagnóstico Procuraduría'], ['p_elige_s11', 'Eligieron el diagnóstico Saber 11'], ['p_ya_cuenta', 'Tocaron «Ya tengo cuenta»'], ['p_plan', 'Tocaron «Quiero el plan»'], ['p_reto', 'Respondieron la pregunta'], ['p_voz', 'Escucharon a Eli'], ['p_linea', 'Escribieron a la línea principal'], ['p_wa', 'Prefirieron WhatsApp (botón anterior)'], ['p_saber11', 'Fueron a Saber 11 (botón anterior)']];
+  const ANTERIORES = new Set(['p_wa', 'p_saber11']);   // botones que ya no están: solo se muestran si tienen datos
   // Automática: marcada como robot, o de fuera de Colombia sin tocar nada distinto de la casilla del correo
   // (así llegan los revisores de enlaces de Facebook; una persona en el exterior que sí usa la portada se cuenta).
   function sinRobots(ev) {
@@ -258,7 +259,7 @@ export function iniciarLeads(sb, $, esc) {
     const base = n.p_visita ? n.p_visita.size : 0;
     if (!base) { $('l-portada').innerHTML = '<p class="muted">Todavía no hay visitas de personas registradas.</p>' + nota; return; }
     $('l-portada').innerHTML = '<div class="tabla"><table class="funnel"><thead><tr><th>Acción</th><th>Personas</th><th>% visitas</th></tr></thead><tbody>' +
-      ACCIONES.map(([k, t]) => { const c = n[k] ? n[k].size : 0; return `<tr><td>${t}</td><td><b>${c}</b></td><td>${Math.round(c / base * 100)}%</td></tr>`; }).join('') +
+      ACCIONES.filter(([k]) => !ANTERIORES.has(k) || n[k]).map(([k, t]) => { const c = n[k] ? n[k].size : 0; return `<tr><td>${t}</td><td><b>${c}</b></td><td>${Math.round(c / base * 100)}%</td></tr>`; }).join('') +
       '</tbody></table></div><p class="muted small" style="margin-top:10px">Origen: ' + Object.keys(src).sort((a, b) => src[b].size - src[a].size).map(s => esc(s) + ' ' + src[s].size).join(' · ') + '</p>' + nota;
   }
 
