@@ -73,6 +73,7 @@ $('cambiar-correo').addEventListener('click', () => {
 });
 iniciarBienvenida($);
 iniciarPortada($, SB_URL, SB_KEY);
+$('hdr-entrar').addEventListener('click', () => $('ir-entrar').click());
 $('ir-entrar').addEventListener('click', () => { $('entrar').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('correo').focus({ preventScroll: true }); });
 document.querySelectorAll('.reto [data-r]').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('.reto [data-r]').forEach(x => { x.disabled = true; if (x.dataset.r === 'no') x.classList.add('bien'); });
@@ -144,9 +145,9 @@ async function pintarInicio() {
   const wa = `https://wa.me/${WA_ELEGIBLE}?text=` + encodeURIComponent(`Hola Elegible, soy ${perfil.nombre} (${usuario.email}). Ya pagué y quiero activar mi cuenta.`);
   const elige = `<h2>Elige tu diagnóstico<span class="dot">.</span></h2>
        <p class="muted small">Es gratis. Al final escribe este mismo correo y tu resultado aparece aquí.</p>
-       <a class="ruta" href="${DIAGNOSTICO_URL}?src=app-elige" target="_blank" rel="noopener"><span><b>Procuraduría</b><span>Concurso de méritos. Empiezas con 12 preguntas, unos 10 minutos.</span></span><i aria-hidden="true">›</i></a>
-       <a class="ruta" href="https://elegible.github.io/icfes/?src=app-elige" target="_blank" rel="noopener"><span><b>Saber 11 (Icfes)</b><span>Para estudiantes. 50 preguntas, tu puntaje por área.</span></span><i aria-hidden="true">›</i></a>
-       <div class="ruta pronto" aria-disabled="true"><span><b>Más concursos</b><span>Próximamente.</span></span></div>`;
+       <a class="ruta" href="${DIAGNOSTICO_URL}?src=app-elige" target="_blank" rel="noopener"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/></svg></span><span class="txt"><b>Procuraduría</b><span>Concurso de méritos. Empiezas con 12 preguntas.</span><span class="meta"><em>Gratis</em><em class="oro">10 min</em></span></span><i aria-hidden="true">›</i></a>
+       <a class="ruta" href="https://elegible.github.io/icfes/?src=app-elige" target="_blank" rel="noopener"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c2 2 10 2 12 0v-5M22 9v6"/></svg></span><span class="txt"><b>Saber 11 (Icfes)</b><span>Para estudiantes. Tu puntaje por área.</span><span class="meta"><em>Gratis</em><em class="oro">50 preguntas</em></span></span><i aria-hidden="true">›</i></a>
+       <div class="ruta pronto" aria-disabled="true"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="txt"><b>Más concursos</b><span>Próximamente.</span></span></div>`;
   const dx = (diag || [])[0];
   const s11 = dx && dx.convocatoria_id === 'icfes-saber11';
   const ofertaPGN = `<h2>Activa tu plan Procuraduría<span class="dot">.</span></h2>
