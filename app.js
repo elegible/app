@@ -129,6 +129,7 @@ $('f-bienvenida').addEventListener('submit', async e => {
 // ---------- Inicio ----------
 // El botón abre el bot, que responde con el plan, el precio y el enlace de pago.
 const WA_PLAN = 'https://wa.me/573001387025?text=' + encodeURIComponent('Hola, quiero el plan Procuraduría');
+const WA_S11 = 'https://wa.me/573001387025?text=' + encodeURIComponent('Hola, Elegible. Hice el diagnóstico Saber 11 y quiero mi plan personalizado.');
 const FUNDADOR = () => new Date() < new Date('2027-01-01T00:00:00-05:00');
 let practica = null, simulacro = null, experiencia = null, plan = null;
 async function pintarInicio() {
@@ -141,16 +142,30 @@ async function pintarInicio() {
 
   const s = (subs || [])[0];
   const wa = `https://wa.me/${WA_ELEGIBLE}?text=` + encodeURIComponent(`Hola Elegible, soy ${perfil.nombre} (${usuario.email}). Ya pagué y quiero activar mi cuenta.`);
-  $('c-plan').innerHTML = s
-    ? `<span class="pill">Plan ${esc(PLANES[s.plan] || s.plan)} activo</span><p style="margin-top:10px">Tienes acceso hasta el <b>${new Date(s.vence + 'T00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })}</b>.</p>`
-    : `<h2>Activa tu plan Procuraduría<span class="dot">.</span></h2>
-       <p>Tu cuenta ya está creada. Con el plan tienes:</p>
+  const elige = `<h2>Elige tu diagnóstico<span class="dot">.</span></h2>
+       <p class="muted small">Es gratis. Al final escribe este mismo correo y tu resultado aparece aquí.</p>
+       <a class="ruta" href="${DIAGNOSTICO_URL}?src=app-elige" target="_blank" rel="noopener"><span><b>Procuraduría</b><span>Concurso de méritos. Empiezas con 12 preguntas, unos 10 minutos.</span></span><i aria-hidden="true">›</i></a>
+       <a class="ruta" href="https://elegible.github.io/icfes/?src=app-elige" target="_blank" rel="noopener"><span><b>Saber 11 (Icfes)</b><span>Para estudiantes. 50 preguntas, tu puntaje por área.</span></span><i aria-hidden="true">›</i></a>
+       <div class="ruta pronto" aria-disabled="true"><span><b>Más concursos</b><span>Próximamente.</span></span></div>`;
+  const dx = (diag || [])[0];
+  const s11 = dx && dx.convocatoria_id === 'icfes-saber11';
+  const ofertaPGN = `<h2>Activa tu plan Procuraduría<span class="dot">.</span></h2>
+       <p>Con el plan tienes:</p>
        <ul class="incluye"><li>Plan de estudio semana a semana hasta la prueba</li><li>15 preguntas diarias con explicación</li><li>Simulacros con tiempo</li><li>Seguimiento por WhatsApp</li></ul>
        ${FUNDADOR() ? '<p><b>COP 99.000</b> hasta el 31 de diciembre; desde el 1 de enero, COP 149.000. También en 2 cuotas: $50.000 hoy y $49.000 el 15 de enero.</p>' : '<p><b>COP 149.000</b></p>'}
        <p class="muted small">Garantía de 14 días: si no te sirve, te devolvemos el 100 %.</p>
-       <p><a class="btn" href="${WA_PLAN}" target="_blank" rel="noopener">Quiero el plan</a></p>
-       ${diag && diag.length ? '' : `<a class="btn ghost" href="${DIAGNOSTICO_URL}" target="_blank" rel="noopener">Hacer el diagnóstico gratis</a>`}
+       <p><a class="btn" href="${WA_PLAN}" target="_blank" rel="noopener">Quiero el plan</a></p>`;
+  const ofertaS11 = `<h2>Activa tu plan Saber 11<span class="dot">.</span></h2>
+       <p>Armado con tu diagnóstico:</p>
+       <ul class="incluye"><li>Una semana de estudio cada lunes, hasta el examen</li><li>Práctica tipo Icfes con explicación</li><li>Mini simulacro cada sábado</li><li>Seguimiento de Eli por WhatsApp</li></ul>
+       <p><b>COP 59.000</b></p>
+       <p><a class="btn" href="${WA_S11}" target="_blank" rel="noopener">Quiero el plan</a></p>`;
+  $('c-plan').innerHTML = s
+    ? `<span class="pill">Plan ${esc(PLANES[s.plan] || s.plan)} activo</span><p style="margin-top:10px">Tienes acceso hasta el <b>${new Date(s.vence + 'T00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })}</b>.</p>`
+    : `${dx ? (s11 ? ofertaS11 : ofertaPGN) : elige}
        <p style="margin:14px 0 0;text-align:center"><a class="link" href="${wa}" target="_blank" rel="noopener">Ya pagué, activar mi cuenta</a></p>`;
+  $('c-elige').innerHTML = !s && dx ? elige.replace('Elige tu diagnóstico', 'Otro diagnóstico') : '';
+  $('c-elige').classList.toggle('hidden', !!s || !dx);
 
   if (s) {
     if (!plan) plan = iniciarPlan(sb, $, esc, ver, async () => { await pintarInicio(); ver('inicio'); }, `https://wa.me/${WA_ELEGIBLE}?text=` + encodeURIComponent(`Hola Elegible, soy ${perfil.nombre}. Quiero ver mi plan de estudio en la app.`));
