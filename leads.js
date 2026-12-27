@@ -76,6 +76,8 @@ export function iniciarLeads(sb, $, esc) {
 
   // ---------- Mensajes de cierre (después de enviar el resultado y el plan) ----------
   const PRECIO = 'COP 99.000', PRECIO_NORMAL = 'COP 149.000';
+  // El precio fundador termina a la medianoche del 31 de diciembre (hora de Colombia).
+  const FUNDADOR = () => new Date() < new Date('2027-01-01T00:00:00-05:00');
   let ENLACE = '';
   const linkPago = () => ENLACE;
   const lineaPago = () => linkPago() ? `Aquí está tu enlace de pago: ${linkPago()}` : '¿Te reenvío el enlace de pago?';
@@ -88,8 +90,9 @@ export function iniciarLeads(sb, $, esc) {
     }],
     ['valor', 'Mostrar el valor', r =>
       `Hola ${nombreDe(r)}, te escribo para no dejar pasar tu preparación 💪\n\nCon Elegible tienes:\n✅ Simulacros tipo concurso\n${r.convocatoria_id === 'icfes-saber11' ? '' : '✅ 15 preguntas diarias con explicación\n'}✅ Plan de estudio semanal según tu resultado (${Math.round(r.puntaje_total)}/${r.convocatoria_id === 'icfes-saber11' ? 500 : 100})\n\n` +
-      `El precio fundador es ${PRECIO} hasta el 31 de diciembre; después será ${PRECIO_NORMAL}.${r.convocatoria_id === 'icfes-saber11' ? '' : ' La plataforma ya está activa: si te inscribes hoy, hoy mismo empiezas a practicar.'}\n\n${lineaPago()}\n¿Te ayudo con algo para que puedas inscribirte hoy?`],
-    ['ultimo', 'Último llamado', r =>
+      (FUNDADOR() ? `El precio fundador es ${PRECIO} hasta el 31 de diciembre; después será ${PRECIO_NORMAL}.` : r.convocatoria_id === 'icfes-saber11' ? '¿Quieres que te cuente cómo funciona el plan?' : `El plan completo vale ${PRECIO_NORMAL}, en un solo pago, con garantía de 14 días.`) + `${r.convocatoria_id === 'icfes-saber11' ? '' : ' La plataforma ya está activa: si te inscribes hoy, hoy mismo empiezas a practicar.'}${!FUNDADOR() && r.convocatoria_id === 'icfes-saber11' ? '' : '\n\n' + lineaPago()}\n¿Te ayudo con algo para que puedas inscribirte hoy?`],
+    ['ultimo', 'Último llamado', r => !FUNDADOR() ?
+      `Hola ${nombreDe(r)} 🙂 Este es mi último mensaje, para no incomodarte.\n\nSi más adelante quieres prepararte con un plan semana a semana, escríbeme por aquí y con gusto te ayudo.\n\n¡Mucho éxito! 🍀` :
       `Hola ${nombreDe(r)} 🙂 Último recordatorio de mi parte sobre el precio fundador de Elegible.\n\nEl plan cuesta ${PRECIO} hasta el 31 de diciembre; desde el 1 de enero pasa a ${PRECIO_NORMAL}.\n\n` +
       `Si este no es el momento, no hay problema: me dices y no te escribo más.${linkPago() ? ' Y si quieres aprovechar ese precio, este es el enlace: ' + linkPago() : ' Y si quieres aprovechar ese precio, respóndeme y te envío el enlace de pago.'}\n\n¡Mucho éxito en el concurso! 🍀`]
   ];
@@ -319,7 +322,7 @@ export function iniciarLeads(sb, $, esc) {
   }
   // ---------- Registrados sin plan ----------
   function mensajeSinPlan(c) {
-    const fundador = new Date() < new Date('2027-01-01T00:00:00-05:00'), link = linkPago();
+    const fundador = FUNDADOR(), link = linkPago();
     if (c.diag_convocatoria === 'icfes-saber11') return `Hola ${nombreDe(c)} 👋 Te escribo de Elegible. Vi que creaste tu cuenta en la app y que hiciste el diagnóstico Saber 11. ¿Quieres que te cuente cómo seguir con tu preparación?`;
     return `Hola ${nombreDe(c)} 👋 Te escribo de Elegible. Vi que creaste tu cuenta en la app.\n\n` +
       'Con el plan Procuraduría tienes tu plan de estudio semana a semana, 15 preguntas diarias con explicación y simulacros con tiempo.\n\n' +
