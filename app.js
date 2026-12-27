@@ -1,5 +1,5 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-import { iniciarLeads } from './leads.js?v=17';
+import { iniciarLeads } from './leads.js?v=18';
 import { iniciarBot } from './bot.js?v=3';
 import { iniciarPractica } from './practica.js?v=3';
 import { iniciarSimulacro } from './simulacro.js?v=3';

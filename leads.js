@@ -81,6 +81,22 @@ export function iniciarLeads(sb, $, esc) {
   let ENLACE = '';
   const linkPago = () => ENLACE;
   const lineaPago = () => linkPago() ? `Aquí está tu enlace de pago: ${linkPago()}` : '¿Te reenvío el enlace de pago?';
+  // Saber 11 tiene su propio plan, precio y enlace (los mismos que da el bot). El precio fundador va hasta el 31 de enero.
+  const esSaber = r => r.convocatoria_id === 'icfes-saber11';
+  const SABER_FUNDADOR = () => new Date() < new Date('2027-02-01T00:00:00-05:00');
+  const SABER_PAGO = 'https://checkout.wompi.co/l/dPdqcL';
+  const SABER = {
+    amable: r => {
+      const baja = masBaja(json(r.puntaje_por_eje));
+      return `Hola ${nombreDe(r)} 👋 ¿Cómo vas con tu preparación para la prueba Saber 11?\n\n` +
+        (baja ? `Según tu diagnóstico, el área que más te conviene reforzar es ${baja}. Ahí es donde más puntos puedes ganar.\n\n` : '') +
+        'Si tienes alguna duda sobre el plan, escríbeme y te la resuelvo por aquí. 🙌';
+    },
+    valor: r => `Hola ${nombreDe(r)}, te escribo para no dejar pasar tu preparación 💪\n\nCon el Plan Saber 11 de Elegible tienes:\n✅ Plan de estudio semana a semana hasta tu examen\n✅ Enfocado en las áreas que más te bajan el puntaje (${Math.round(r.puntaje_total)}/500)\n✅ Práctica tipo Icfes y seguimiento por WhatsApp\n\n` +
+      (SABER_FUNDADOR() ? `El precio fundador es $59.000, en un solo pago, hasta el 31 de enero.\n\nPuedes pagar aquí: ${SABER_PAGO}\nSi eres menor de edad, pídele a tu papá, mamá o acudiente que haga el pago.\n\n¿Te ayudo con algo?` : '¿Quieres que te cuente cómo funciona y cuánto cuesta?'),
+    ultimo: r => `Hola ${nombreDe(r)} 🙂 Este es mi último mensaje sobre el Plan Saber 11, para no incomodarte.\n\n` +
+      (SABER_FUNDADOR() ? `Cuesta $59.000 hasta el 31 de enero, en un solo pago: ${SABER_PAGO}\n\n` : '') + 'Si más adelante quieres prepararte, escríbeme por aquí y con gusto te ayudo.\n\n¡Mucho éxito en tu examen! 🍀'
+  };
   const SEGUIR = [
     ['amable', 'Recordatorio amable', r => {
       const baja = masBaja(json(r.puntaje_por_eje));
@@ -89,8 +105,8 @@ export function iniciarLeads(sb, $, esc) {
         'Si tienes alguna duda sobre cómo funciona Elegible o sobre el pago, escríbeme y te la resuelvo por aquí. 🙌';
     }],
     ['valor', 'Mostrar el valor', r =>
-      `Hola ${nombreDe(r)}, te escribo para no dejar pasar tu preparación 💪\n\nCon Elegible tienes:\n✅ Simulacros tipo concurso\n${r.convocatoria_id === 'icfes-saber11' ? '' : '✅ 15 preguntas diarias con explicación\n'}✅ Plan de estudio semanal según tu resultado (${Math.round(r.puntaje_total)}/${r.convocatoria_id === 'icfes-saber11' ? 500 : 100})\n\n` +
-      (FUNDADOR() ? `El precio fundador es ${PRECIO} hasta el 31 de diciembre; después será ${PRECIO_NORMAL}.` : r.convocatoria_id === 'icfes-saber11' ? '¿Quieres que te cuente cómo funciona el plan?' : `El plan completo vale ${PRECIO_NORMAL}, en un solo pago, con garantía de 14 días.`) + `${r.convocatoria_id === 'icfes-saber11' ? '' : ' La plataforma ya está activa: si te inscribes hoy, hoy mismo empiezas a practicar.'}${!FUNDADOR() && r.convocatoria_id === 'icfes-saber11' ? '' : '\n\n' + lineaPago()}\n¿Te ayudo con algo para que puedas inscribirte hoy?`],
+      `Hola ${nombreDe(r)}, te escribo para no dejar pasar tu preparación 💪\n\nCon Elegible tienes:\n✅ Simulacros tipo concurso\n✅ 15 preguntas diarias con explicación\n✅ Plan de estudio semanal según tu resultado (${Math.round(r.puntaje_total)}/100)\n\n` +
+      (FUNDADOR() ? `El precio fundador es ${PRECIO} hasta el 31 de diciembre; después será ${PRECIO_NORMAL}.` : `El plan completo vale ${PRECIO_NORMAL}, en un solo pago, con garantía de 14 días.`) + ` La plataforma ya está activa: si te inscribes hoy, hoy mismo empiezas a practicar.\n\n${lineaPago()}\n¿Te ayudo con algo para que puedas inscribirte hoy?`],
     ['ultimo', 'Último llamado', r => !FUNDADOR() ?
       `Hola ${nombreDe(r)} 🙂 Este es mi último mensaje, para no incomodarte.\n\nSi más adelante quieres prepararte con un plan semana a semana, escríbeme por aquí y con gusto te ayudo.\n\n¡Mucho éxito! 🍀` :
       `Hola ${nombreDe(r)} 🙂 Último recordatorio de mi parte sobre el precio fundador de Elegible.\n\nEl plan cuesta ${PRECIO} hasta el 31 de diciembre; desde el 1 de enero pasa a ${PRECIO_NORMAL}.\n\n` +
@@ -146,7 +162,7 @@ export function iniciarLeads(sb, $, esc) {
           hist.filter(x => x.origen === 'tu').forEach(x => { log[x.clave] = x.creado; });
           const botones = SEGUIR.map(([clave, titulo, fn]) => {
             const f = log[clave];
-            return d && !no ? `<a class="btn${f ? ' ghost' : ''}" target="_blank" rel="noopener" data-s="${k}" data-c="${clave}" href="https://wa.me/${esc(waNum(d))}?text=${encodeURIComponent(fn(r))}">${f ? '✓ ' : ''}${titulo}</a>` : '';
+            return d && !no ? `<a class="btn${f ? ' ghost' : ''}" target="_blank" rel="noopener" data-s="${k}" data-c="${clave}" href="https://wa.me/${esc(waNum(d))}?text=${encodeURIComponent((esSaber(r) ? SABER[clave] : fn)(r))}">${f ? '✓ ' : ''}${titulo}</a>` : '';
           }).join('');
           const falta = SEGUIR.find(([c]) => !log[c]), mios = SEGUIR.filter(([c]) => log[c]).sort((a, b) => new Date(log[b[0]]) - new Date(log[a[0]]));
           const ultimo = Math.max(new Date(r.contactado_en), ...hist.map(x => new Date(x.creado))), libre = ultimo + 2 * 864e5;
