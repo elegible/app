@@ -370,7 +370,7 @@ input:focus,select:focus{border-color:var(--pen)}
   <!-- Panel de leads (administrador) -->
   <main id="v-leads" class="hidden">
     <div class="cab"><h1 style="margin:0">Panel<span class="dot">.</span></h1>
-      <div class="acciones"><a class="btn" id="ir-ventas" href="https://claude.ai/artifact/GwvJDmLsfTRN2Y79mGzrHQ" target="_blank" rel="noopener noreferrer">Ventas</a><button class="btn ghost" id="ir-activar">Activar un plan</button><button class="btn ghost" id="volver-leads">Inicio</button></div></div>
+      <div class="acciones"><button class="btn" id="ir-ventas">Ventas</button><button class="btn ghost" id="ir-activar">Activar un plan</button><button class="btn ghost" id="volver-leads">Inicio</button></div></div>
     <p class="muted small">Clientes, leads y conversaciones de Elegible.</p>
     <div class="card" id="c-clientes">
       <div class="cab"><h2 style="margin:0">Clientes activos<span class="dot">.</span> <span class="chip" id="cl-n"></span></h2><button class="btn ghost" id="cl-actualizar">Actualizar</button></div>
@@ -432,6 +432,28 @@ input:focus,select:focus{border-color:var(--pen)}
     </div>
   </main>
 
+  <!-- Ventas (administrador) -->
+  <main id="v-ventas" class="hidden">
+    <div class="cab"><h1 style="margin:0">Ventas<span class="dot">.</span></h1>
+      <div class="acciones"><button class="btn ghost" id="ve-actualizar">Actualizar</button><button class="btn ghost" id="volver-ventas">Panel</button></div></div>
+    <p class="err hidden" id="ve-error" role="alert"></p>
+    <div class="card">
+      <div class="big" id="ve-total">…</div>
+      <p class="muted" id="ve-cuenta" style="margin-top:6px"></p>
+      <div class="row"><div class="lab"><b id="ve-meta"></b></div><div class="track"><i id="ve-barra" style="width:0"></i></div></div>
+      <p class="muted small" id="ve-falta" style="margin:0"></p>
+    </div>
+    <div class="card hidden" id="ve-revisar">
+      <h2>Pagos por revisar<span class="dot">.</span> <span class="chip low" id="ve-revisar-n"></span></h2>
+      <p class="muted small">Entraron, pero no se han asociado a un cliente ni sumado al total.</p>
+      <div id="ve-revisar-lista"></div>
+    </div>
+    <div class="card"><h2>Resumen<span class="dot">.</span></h2><div id="ve-resumen"><p class="muted">Cargando…</p></div></div>
+    <div class="card"><h2>Detalle<span class="dot">.</span></h2><div id="ve-lista"><p class="muted">Cargando…</p></div></div>
+    <p class="muted small">Valor bruto, sin descontar comisiones de Nequi o Wompi ni devoluciones. No incluye cuentas de prueba.</p>
+    <p class="pie"><a href="https://claude.ai/artifact/GwvJDmLsfTRN2Y79mGzrHQ" target="_blank" rel="noopener noreferrer">Abrir el tablero de Claude</a></p>
+  </main>
+
   <!-- Administrador: activar planes a mano -->
   <main id="v-admin" class="hidden">
     <h1>Activar un plan<span class="dot">.</span></h1>
@@ -481,6 +503,6 @@ input:focus,select:focus{border-color:var(--pen)}
   </main>
   <footer class="pie muted small"><a href="https://elegible.github.io/elegible/privacidad.html" target="_blank" rel="noopener">Política de privacidad</a> · Elegible</footer>
 </div>
-<script type="module" src="app.js?v=32"></script>
+<script type="module" src="app.js?v=33"></script>
 </body>
 </html>

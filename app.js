@@ -1,6 +1,7 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { iniciarLeads } from './leads.js?v=19';
 import { iniciarBot } from './bot.js?v=4';
+import { iniciarVentas } from './ventas.js?v=1';
 import { iniciarPractica } from './practica.js?v=5';
 import { iniciarSimulacro } from './simulacro.js?v=3';
 import { iniciarExperiencia } from './experiencia.js?v=1';
@@ -17,7 +18,7 @@ const WA_ELEGIBLE = '573001348259';
 const sb = createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const VISTAS = ['cargando', 'login', 'bienvenida', 'inicio', 'perfil', 'admin', 'leads', 'practica', 'simulacro', 'miplan'];
+const VISTAS = ['cargando', 'login', 'bienvenida', 'inicio', 'perfil', 'admin', 'leads', 'ventas', 'practica', 'simulacro', 'miplan'];
 const PLANES = { fundador: 'Fundador', basico: 'Básico', premium: 'Premium' };
 
 let usuario = null, perfil = null;
@@ -325,6 +326,9 @@ function abrirPanel() {
   ver('leads'); abrirBot(); abrirLeads();
 }
 $('go-admin').addEventListener('click', abrirPanel);
+let abrirVentas = null;
+$('ir-ventas').addEventListener('click', () => { if (!abrirVentas) abrirVentas = iniciarVentas(sb, $, esc); ver('ventas'); abrirVentas(); });
+$('volver-ventas').addEventListener('click', abrirPanel);
 $('volver-leads').addEventListener('click', async () => { await pintarInicio(); ver('inicio'); });
 $('ir-activar').addEventListener('click', () => {
   const d = new Date(); d.setMonth(d.getMonth() + 6);
