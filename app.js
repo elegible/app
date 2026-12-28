@@ -1,6 +1,6 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { iniciarLeads } from './leads.js?v=19';
-import { iniciarBot } from './bot.js?v=3';
+import { iniciarBot } from './bot.js?v=4';
 import { iniciarPractica } from './practica.js?v=4';
 import { iniciarSimulacro } from './simulacro.js?v=3';
 import { iniciarExperiencia } from './experiencia.js?v=1';
@@ -142,6 +142,30 @@ const WA_S11 = 'https://wa.me/573001387025?text=' + encodeURIComponent('Hola, El
 const SRC_ELIGE = () => { let x = ''; try { x = localStorage.getItem('elegible-src') || ''; } catch (e) {} return 'app' + (x ? '-' + x : '').slice(0, 16); };
 // Los diagnósticos están en el mismo sitio: se les dejan los datos de la cuenta para que no los pidan otra vez
 // y el resultado quede unido a este correo.
+// Convocatoria del aspirante: mismo selector del diagnóstico (inscripcion.js)
+function pedirInscripcion() {
+  $('c-prueba').innerHTML = `<span class="pill">Semana 1 gratis</span>
+       <h2 style="margin-top:10px">Elige tu convocatoria<span class="dot">.</span></h2>
+       <p class="muted" style="margin:0 0 14px">La Semana 1 es gratis para quienes ya están inscritos en el concurso. Con tu convocatoria la activamos de una vez.</p>
+       <div id="insc"></div>
+       <p id="insc-no" class="hidden" style="margin:14px 0 0">Las inscripciones de este concurso cerraron el 18 de septiembre de 2026 y la Semana 1 es para inscritos.</p>
+       <p class="err" id="e-insc" role="alert" style="margin:10px 0 0"></p>
+       <p style="margin:14px 0 0"><button class="btn" type="button" id="insc-ok" disabled style="width:100%">Activar mi Semana 1</button></p>`;
+  let numero = null;
+  const montar = () => window.Inscripcion.montar($('insc'), {
+    elegida: d => { numero = d ? +d.numero : null; $('insc-ok').disabled = !d; },
+    noInscrito: no => { $('insc-no').classList.toggle('hidden', !no); $('insc-ok').classList.toggle('hidden', no); }
+  });
+  if (window.Inscripcion) montar();
+  else { const sc = document.createElement('script'); sc.src = '/elegible/inscripcion.js?v=1'; sc.onload = montar; sc.onerror = () => error('e-insc', 'No pudimos cargar las convocatorias. Revisa tu conexión y vuelve a entrar.'); document.head.appendChild(sc); }
+  $('insc-ok').addEventListener('click', async () => {
+    if (!numero) return;
+    $('insc-ok').disabled = true; error('e-insc', '');
+    const { data, error: e } = await sb.rpc('guardar_inscripcion', { p_numero: numero });
+    if (e || !data || !data.ok) { $('insc-ok').disabled = false; error('e-insc', 'No se pudo guardar tu convocatoria. Intenta de nuevo.'); return; }
+    await pintarInicio();
+  });
+}
 function precargarDiagnostico() {
   const wa = (perfil.whatsapp || '').replace(/^57/, '');
   try {
@@ -182,6 +206,7 @@ async function pintarInicio() {
   const pz = (par || [])[0];
   const pr = prueba && prueba.elegible ? prueba : null;
   const enPrueba = !!(pr && !pr.terminada);
+  const faltaInsc = !!(prueba && prueba.falta_inscripcion);  // Procuraduría: la Semana 1 gratis es para inscritos
   const sigue = pz ? `<h2>Tu puntaje inicial<span class="dot">.</span></h2>
        <p class="muted small">Procuraduría · versión rápida de 12 preguntas</p>
        <div class="big">${Math.round(pz.puntaje)}<span class="muted small" style="font-family:Archivo"> / 100</span></div>
@@ -191,8 +216,9 @@ async function pintarInicio() {
   const finPrueba = pr && pr.terminada ? `<span class="pill">Semana 1 terminada</span>
        <p style="margin:10px 0 18px">Terminaste tu Semana 1 gratis. ${s11 ? 'Para seguir practicando con tu plan semana a semana hasta el examen, activa tu plan Saber 11.' : 'Para seguir con la práctica diaria, los simulacros y tu plan semana a semana, activa tu plan.'}</p>` : '';
   const vi = $('v-inicio');
-  vi.insertBefore($('c-plan'), enPrueba ? $('c-simulacro') : $('c-miplan'));
-  $('c-prueba').classList.toggle('hidden', !enPrueba);
+  vi.insertBefore($('c-plan'), enPrueba || faltaInsc ? $('c-simulacro') : $('c-miplan'));
+  $('c-prueba').classList.toggle('hidden', !enPrueba && !faltaInsc);
+  if (faltaInsc) pedirInscripcion();
   if (enPrueba) $('c-prueba').innerHTML = `<span class="pill">Semana 1 gratis</span>
        <h2 style="margin-top:10px">${pr.dia ? 'Día ' + Math.min(pr.dia, 7) + ' de 7' : 'Empieza tu Semana 1'}<span class="dot">.</span></h2>
        <p class="muted" style="margin:0">Practica 15 preguntas al día${s11 ? ' tipo Icfes' : ''}, armadas con tu diagnóstico, cada una con su explicación. Tienes 7 días desde tu primera práctica; después sigues con el plan.</p>`;

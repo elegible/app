@@ -12,7 +12,10 @@ const ESTADOS = {
 };
 const ORDEN = ['atencion_humana', 'nuevo', 'semana1_enviada', 'pago_pendiente', 'pagado', 'plan_enviado'];
 // Captura por menú del bot: en qué paso va quien llegó sin diagnóstico.
-const PASOS = { menu: 'En el menú', pide_cargo: 'Falta el cargo', pide_convocatoria: 'Falta la convocatoria' };
+const PASOS = { menu: 'En el menú', pide_cargo: 'Falta el cargo', pide_convocatoria: 'Falta la convocatoria', sel_cargo: 'Falta el cargo', sel_codigo: 'Falta el código del cargo', sel_conv: 'Falta la convocatoria' };
+// Inscrito confirmado: su número está en la lista oficial de convocatorias.
+const inscrito = c => /^\d{1,3}$/.test(c.numero_convocatoria || '');
+const noInscrito = c => c.paso_bot === 'no_inscrito';
 const INTERES = { diagnostico: 'Eligió diagnóstico', plan: 'Eligió plan' };
 const pago = c => ['pagado', 'plan_enviado'].includes(c.estado) || !!c.pago_aprobado_en;
 const enCaptura = c => !!PASOS[c.paso_bot];
@@ -39,7 +42,8 @@ export function iniciarBot(sb, $, esc) {
     c.cargo,
     c.numero_convocatoria ? 'conv. ' + c.numero_convocatoria : '',
     INTERES[c.interes] || '',
-    enCaptura(c) ? PASOS[c.paso_bot] : ''
+    enCaptura(c) ? PASOS[c.paso_bot] : '',
+    noInscrito(c) ? 'No está inscrito en el concurso' : ''
   ].filter(Boolean).map(esc).join(' · ');
 
   async function cargar() {
@@ -58,19 +62,21 @@ export function iniciarBot(sb, $, esc) {
     const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
     const nuevosHoy = CLIENTES.filter(c => new Date(c.creado) >= hoy).length;
     const atencion = conteo.atencion_humana || 0;
-    const nCaptura = CLIENTES.filter(enCaptura).length, nPago = CLIENTES.filter(pago).length;
+    const nCaptura = CLIENTES.filter(enCaptura).length, nPago = CLIENTES.filter(pago).length, nInsc = CLIENTES.filter(inscrito).length, nNo = CLIENTES.filter(noInscrito).length;
 
     $('b-resumen').innerHTML =
       `<button class="chip${filtro === 'todos' ? ' sel' : ''}" data-f="todos">Todos ${CLIENTES.length}</button>` +
       (nPago ? `<button class="chip${filtro === 'pagaron' ? ' sel' : ''}" data-f="pagaron">Clientes que pagaron ${nPago}</button>` : '') +
       (nCaptura ? `<button class="chip${filtro === 'captura' ? ' sel' : ''}" data-f="captura">En captura ${nCaptura}</button>` : '') +
+      (nInsc ? `<button class="chip${filtro === 'inscritos' ? ' sel' : ''}" data-f="inscritos">Inscritos ${nInsc}</button>` : '') +
+      (nNo ? `<button class="chip${filtro === 'noinsc' ? ' sel' : ''}" data-f="noinsc">No inscritos ${nNo}</button>` : '') +
       ORDEN.filter(e => conteo[e] && e !== 'pagado' && e !== 'plan_enviado').map(e => `<button class="chip${filtro === e ? ' sel' : ''}${e === 'atencion_humana' ? ' low' : ''}" data-f="${e}">${esc(estado(e)[0])} ${conteo[e]}</button>`).join('') +
       `<span class="muted small" style="align-self:center">· ${nuevosHoy} ${nuevosHoy === 1 ? 'nuevo' : 'nuevos'} hoy</span>`;
     $('b-resumen').querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => { filtro = b.dataset.f; pintar(); }));
     $('b-n').textContent = atencion ? atencion + ' pide' + (atencion === 1 ? '' : 'n') + ' atención' : (CLIENTES.length ? 'al día' : '');
     $('b-n').classList.toggle('low', !!atencion);
 
-    let lista = filtro === 'todos' ? CLIENTES.slice() : filtro === 'captura' ? CLIENTES.filter(enCaptura) : filtro === 'pagaron' ? CLIENTES.filter(pago) : CLIENTES.filter(c => c.estado === filtro);
+    let lista = filtro === 'todos' ? CLIENTES.slice() : filtro === 'captura' ? CLIENTES.filter(enCaptura) : filtro === 'pagaron' ? CLIENTES.filter(pago) : filtro === 'inscritos' ? CLIENTES.filter(inscrito) : filtro === 'noinsc' ? CLIENTES.filter(noInscrito) : CLIENTES.filter(c => c.estado === filtro);
     // Quien pide atención va primero; luego por último mensaje.
     lista.sort((a, b) => (b.estado === 'atencion_humana') - (a.estado === 'atencion_humana') || (filtro === 'pagaron' ? new Date(b.pago_aprobado_en || 0) - new Date(a.pago_aprobado_en || 0) : new Date(b.ultimo_mensaje_en || 0) - new Date(a.ultimo_mensaje_en || 0)));
 
