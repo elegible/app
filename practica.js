@@ -42,7 +42,8 @@ export function iniciarPractica(sb, $, esc, ver, alVolver, CONV = 'procuraduria'
     c.classList.remove('hidden');
     c.innerHTML = '<p class="muted">Cargando tu práctica…</p>';
     try {
-      const [lista, { data: dom }, { data: racha }] = await Promise.all([cargar(), sb.rpc('mi_dominio', { p_conv: CONV }), sb.rpc('mi_racha')]);
+      const [lista, { data: dom }, { data: racha }, { data: vacias }] = await Promise.all([cargar(), sb.rpc('mi_dominio', { p_conv: CONV }), sb.rpc('mi_racha'), sb.rpc('mi_dominio_sin_datos', { p_conv: CONV })]);
+      const sinDatos = new Set(Array.isArray(vacias) ? vacias : []);
       if (!lista.length) {
         c.innerHTML = `<h2>Práctica diaria<span class="dot">.</span></h2>
           <p class="muted">Aún no hay preguntas disponibles para tu convocatoria. Te avisaremos cuando tu práctica esté lista.</p>`;
@@ -50,16 +51,18 @@ export function iniciarPractica(sb, $, esc, ver, alVolver, CONV = 'procuraduria'
       }
       const hechas = lista.filter(p => p.respondida).length, total = lista.length;
       const boton = hechas === 0 ? 'Empezar la práctica de hoy' : hechas < total ? 'Continuar' : 'Ver mis respuestas de hoy';
-      const areas = (dom || []).map(a => `<div class="row"><div class="lab"><span>${esc(a.area)}</span><span>${Math.round(a.puntaje)}</span></div>
+      const areas = (dom || []).slice().sort((a, b) => sinDatos.has(a.area) - sinDatos.has(b.area)).map(a => sinDatos.has(a.area)
+        ? `<div class="row"><div class="lab"><span>${esc(a.area)}</span><span class="muted small">Sin datos todavía</span></div><div class="track"></div></div>`
+        : `<div class="row"><div class="lab"><span>${esc(a.area)}</span><span>${Math.round(a.puntaje)}</span></div>
         <div class="track"><i class="${a.puntaje < 50 ? 'lo' : a.puntaje < 70 ? 'mid' : ''}" style="width:${Math.max(a.puntaje, 3)}%"></i></div>
         <div class="muted small">${a.respondidas ? `${a.aciertos} de ${a.respondidas} correctas` : 'Aún sin práctica'}</div></div>`).join('');
       c.innerHTML = `<div class="cab"><h2 style="margin:0">Práctica de hoy<span class="dot">.</span></h2>${racha ? `<span class="pill">Racha: ${racha} ${racha === 1 ? 'día' : 'días'}</span>` : ''}</div>
         <p class="muted small">${hechas} de ${total} preguntas respondidas</p>
-        <div class="track" style="margin-bottom:14px"><i style="width:${Math.max(hechas / total * 100, 2)}%"></i></div>
+        <div class="track" style="margin-bottom:14px"><i style="width:${Math.max(hechas / total * 100, 0)}%"></i></div>
         <button class="btn" id="ir-practica">${boton}</button>
         ${esAdmin ? '<p class="muted small" style="margin-top:8px">Modo administrador: incluye preguntas en revisión y borradores.</p>' : ''}
         <h3 style="margin:18px 0 4px">Tu dominio por área</h3>
-        <p class="muted small">Empieza con tu diagnóstico y se ajusta con cada respuesta.</p>${areas}`;
+        <p class="muted small">${(dom || []).length && sinDatos.size === dom.length ? 'Se llena con tu diagnóstico y con cada respuesta.' : 'Empieza con tu diagnóstico y se ajusta con cada respuesta.'}</p>${areas}`;
       $('ir-practica').addEventListener('click', abrir);
     } catch (e) {
       console.warn(e);
