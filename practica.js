@@ -1,7 +1,6 @@
 // Práctica diaria: 15 preguntas al día según las áreas débiles, con repaso espaciado.
 // Las preguntas y respuestas correctas viven en Supabase; la app solo recibe la correcta después de responder.
 
-const CONV = 'procuraduria';
 export const LETRAS = 'ABCD';
 
 // Orden de opciones estable a partir de una semilla (así no cambia al recargar)
@@ -23,7 +22,7 @@ export function explicarCon(esc, txt, pm) {
     .replace(/(;\s*la|,\s*la|\.\s*La)\s+([1-4])\b/g, (m, a, n) => a + ' ' + letra(n));
 }
 
-export function iniciarPractica(sb, $, esc, ver, alVolver) {
+export function iniciarPractica(sb, $, esc, ver, alVolver, CONV = 'procuraduria') {
   let preguntas = [], i = 0, t0 = 0, perm = [];
 
   const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });

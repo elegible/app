@@ -1,7 +1,7 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { iniciarLeads } from './leads.js?v=19';
 import { iniciarBot } from './bot.js?v=3';
-import { iniciarPractica } from './practica.js?v=3';
+import { iniciarPractica } from './practica.js?v=4';
 import { iniciarSimulacro } from './simulacro.js?v=3';
 import { iniciarExperiencia } from './experiencia.js?v=1';
 import { iniciarPlan } from './plan.js?v=1';
@@ -151,7 +151,7 @@ function precargarDiagnostico() {
   } catch (e) {}
 }
 const FUNDADOR = () => new Date() < new Date('2027-01-01T00:00:00-05:00');
-let practica = null, simulacro = null, experiencia = null, plan = null;
+let practicaConv = null, practica = null, simulacro = null, experiencia = null, plan = null;
 async function pintarInicio() {
   $('saludo').innerHTML = 'Hola, ' + esc(perfil.nombre.split(' ')[0]) + '<span class="dot">.</span>';
 
@@ -172,7 +172,7 @@ async function pintarInicio() {
   // Sin plan: puntaje inicial guardado (12 preguntas) o Semana 1 gratis tras el diagnóstico completo de Procuraduría
   const [{ data: par }, { data: prueba }] = await Promise.all([
     !s && !dx ? sb.rpc('mi_diagnostico_parcial') : Promise.resolve({ data: null }),
-    !s && dx && !s11 && perfil.rol !== 'admin' ? sb.rpc('prueba_semana1', { p_conv: 'procuraduria' }) : Promise.resolve({ data: null })
+    !s && dx && perfil.rol !== 'admin' ? sb.rpc('prueba_semana1', { p_conv: dx.convocatoria_id }) : Promise.resolve({ data: null })
   ]);
   const pz = (par || [])[0];
   const pr = prueba && prueba.elegible ? prueba : null;
@@ -184,13 +184,13 @@ async function pintarInicio() {
        <p><a class="btn" href="${DIAGNOSTICO_URL}?${pz.codigo ? 'c=' + encodeURIComponent(pz.codigo) + '&' : ''}src=${SRC_ELIGE()}" data-dx="pgn">Seguir con mi diagnóstico</a></p>
        <p class="muted small" style="text-align:center;margin:0">Al terminarlo tienes tu Semana 1 de práctica gratis.</p>` : '';
   const finPrueba = pr && pr.terminada ? `<span class="pill">Semana 1 terminada</span>
-       <p style="margin:10px 0 18px">Terminaste tu Semana 1 gratis. Para seguir con la práctica diaria, los simulacros y tu plan semana a semana, activa tu plan.</p>` : '';
+       <p style="margin:10px 0 18px">Terminaste tu Semana 1 gratis. ${s11 ? 'Para seguir practicando con tu plan semana a semana hasta el examen, activa tu plan Saber 11.' : 'Para seguir con la práctica diaria, los simulacros y tu plan semana a semana, activa tu plan.'}</p>` : '';
   const vi = $('v-inicio');
   vi.insertBefore($('c-plan'), enPrueba ? $('c-simulacro') : $('c-miplan'));
   $('c-prueba').classList.toggle('hidden', !enPrueba);
   if (enPrueba) $('c-prueba').innerHTML = `<span class="pill">Semana 1 gratis</span>
        <h2 style="margin-top:10px">${pr.dia ? 'Día ' + Math.min(pr.dia, 7) + ' de 7' : 'Empieza tu Semana 1'}<span class="dot">.</span></h2>
-       <p class="muted" style="margin:0">Practica 15 preguntas al día, armadas con tu diagnóstico, cada una con su explicación. Tienes 7 días desde tu primera práctica; después sigues con el plan.</p>`;
+       <p class="muted" style="margin:0">Practica 15 preguntas al día${s11 ? ' tipo Icfes' : ''}, armadas con tu diagnóstico, cada una con su explicación. Tienes 7 días desde tu primera práctica; después sigues con el plan.</p>`;
   const ofertaPGN = `<h2>Activa tu plan Procuraduría<span class="dot">.</span></h2>
        <p>Con el plan tienes:</p>
        <ul class="incluye"><li>Plan de estudio semana a semana hasta la prueba</li><li>15 preguntas diarias con explicación</li><li>Simulacros con tiempo</li><li>Seguimiento por WhatsApp</li></ul>
@@ -204,7 +204,7 @@ async function pintarInicio() {
        <p><a class="btn" href="${WA_S11}" target="_blank" rel="noopener">Quiero el plan</a></p>`;
   $('c-plan').innerHTML = s
     ? `<span class="pill">Plan ${esc(PLANES[s.plan] || s.plan)} activo</span><p style="margin-top:10px">Tienes acceso hasta el <b>${new Date(s.vence + 'T00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })}</b>.</p>`
-    : `${dx ? (s11 ? ofertaS11 : finPrueba + ofertaPGN) : (pz ? sigue : elige)}
+    : `${dx ? finPrueba + (s11 ? ofertaS11 : ofertaPGN) : (pz ? sigue : elige)}
        <p style="margin:14px 0 0;text-align:center"><a class="link" href="${wa}" target="_blank" rel="noopener">Ya pagué, activar mi cuenta</a></p>`;
   $('c-elige').classList.add('hidden');
   document.querySelectorAll('[data-dx]').forEach(a => a.addEventListener('click', () => { precargarDiagnostico(); try { window.elegibleMedir && window.elegibleMedir('p_elige_' + a.dataset.dx); } catch (e) {} }));
@@ -214,11 +214,13 @@ async function pintarInicio() {
     plan.pintarTarjeta();
   } else $('c-miplan').classList.add('hidden');
 
+  // Práctica de la convocatoria del plan o, en la Semana 1 gratis, la del diagnóstico (Procuraduría o Saber 11)
+  const conv = s ? s.convocatoria_id : (enPrueba ? dx.convocatoria_id : 'procuraduria');
   if (s || perfil.rol === 'admin' || enPrueba) {
-    if (!practica) practica = iniciarPractica(sb, $, esc, ver, async () => { await pintarInicio(); ver('inicio'); });
+    if (!practica || practicaConv !== conv) { practica = iniciarPractica(sb, $, esc, ver, async () => { await pintarInicio(); ver('inicio'); }, conv); practicaConv = conv; }
     practica.pintarTarjeta(perfil.rol === 'admin');
   } else $('c-practica').classList.add('hidden');
-  if (s || perfil.rol === 'admin') {
+  if ((s && s.convocatoria_id === 'procuraduria') || perfil.rol === 'admin') {
     if (!simulacro) simulacro = iniciarSimulacro(sb, $, esc, ver, async () => { await pintarInicio(); ver('inicio'); });
     simulacro.pintarTarjeta();
   } else $('c-simulacro').classList.add('hidden');
