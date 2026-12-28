@@ -157,7 +157,7 @@ function pedirInscripcion() {
     noInscrito: no => { $('insc-no').classList.toggle('hidden', !no); $('insc-ok').classList.toggle('hidden', no); }
   });
   if (window.Inscripcion) montar();
-  else { const sc = document.createElement('script'); sc.src = '/elegible/inscripcion.js?v=1'; sc.onload = montar; sc.onerror = () => error('e-insc', 'No pudimos cargar las convocatorias. Revisa tu conexión y vuelve a entrar.'); document.head.appendChild(sc); }
+  else { const sc = document.createElement('script'); sc.src = '/elegible/inscripcion.js?v=2'; sc.onload = montar; sc.onerror = () => error('e-insc', 'No pudimos cargar las convocatorias. Revisa tu conexión y vuelve a entrar.'); document.head.appendChild(sc); }
   $('insc-ok').addEventListener('click', async () => {
     if (!numero) return;
     $('insc-ok').disabled = true; error('e-insc', '');
