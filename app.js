@@ -155,6 +155,11 @@ let practicaConv = null, practica = null, simulacro = null, experiencia = null, 
 async function pintarInicio() {
   $('saludo').innerHTML = 'Hola, ' + esc(perfil.nombre.split(' ')[0]) + '<span class="dot">.</span>';
 
+  // Diagnóstico hecho en este celular antes de crear la cuenta (por ejemplo, desde un grupo de Facebook)
+  try {
+    const p = JSON.parse(localStorage.getItem('elegible-diag-pendiente') || 'null');
+    if (p && p.id) { const { error: e } = await sb.rpc('reclamar_diagnostico', { p_id: p.id }); if (!e) localStorage.removeItem('elegible-diag-pendiente'); }
+  } catch (e) {}
   const [{ data: subs }, { data: diag }] = await Promise.all([
     sb.from('suscripciones').select('plan,estado,vence,convocatoria_id').eq('user_id', usuario.id).eq('estado', 'activa'),
     sb.rpc('vincular_diagnostico')
