@@ -538,6 +538,9 @@ body:has(#v-login.entrar) .hdr-entrar{display:none!important}
         <label>Tiempo de estudio diario
           <select id="p-min"><option value="20">20 minutos</option><option value="30">30 minutos</option><option value="45">45 minutos</option><option value="60">1 hora</option><option value="90">1 hora y media o más</option></select>
         </label>
+        <label id="l-cal" class="hidden">Tu examen Saber 11
+          <select id="p-cal"><option value="" disabled>Elige tu calendario</option><option value="A">Calendario A: 22 de agosto de 2027</option><option value="B">Calendario B: 18 de abril de 2027</option></select>
+        </label>
         <label class="check"><input type="checkbox" id="p-wa-ok"><span>Recibir recordatorios y reportes por WhatsApp.</span></label>
         <p class="err hidden" id="e-perfil" role="alert"></p>
         <p class="ok hidden" id="ok-perfil" role="status">Cambios guardados.</p>
@@ -549,6 +552,6 @@ body:has(#v-login.entrar) .hdr-entrar{display:none!important}
   </main>
   <footer class="pie muted small"><a href="https://elegible.github.io/elegible/privacidad.html" target="_blank" rel="noopener">Política de privacidad</a> · Elegible</footer>
 </div>
-<script type="module" src="app.js?v=38"></script>
+<script type="module" src="app.js?v=39"></script>
 </body>
 </html>

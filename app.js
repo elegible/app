@@ -303,6 +303,9 @@ $('go-perfil').addEventListener('click', () => {
   $('p-wa').value = (perfil.whatsapp || '').replace(/^57/, '');
   $('p-min').value = String(perfil.minutos_diarios || 30);
   $('p-wa-ok').checked = !!perfil.acepta_whatsapp;
+  // Calendario A o B: solo para quien tiene diagnóstico Saber 11
+  $('l-cal').classList.add('hidden');
+  sb.rpc('mi_calendario').then(({ data, error: err }) => { if (err || data == null) return; $('p-cal').value = data; $('l-cal').classList.remove('hidden'); });
   error('e-perfil', ''); $('ok-perfil').classList.add('hidden');
   ver('perfil');
 });
@@ -313,7 +316,8 @@ $('f-perfil').addEventListener('submit', async e => {
   if (!waValido(wa)) return error('e-perfil', 'Escribe tu celular de 10 dígitos, sin +57.');
   error('e-perfil', ''); ocupado(e.target, true);
   const cambios = { nombre, whatsapp: '57' + wa, minutos_diarios: +$('p-min').value, acepta_whatsapp: $('p-wa-ok').checked };
-  const { error: err } = await sb.from('perfiles').update(cambios).eq('id', usuario.id);
+  let { error: err } = await sb.from('perfiles').update(cambios).eq('id', usuario.id);
+  if (!err && !$('l-cal').classList.contains('hidden') && $('p-cal').value) ({ error: err } = await sb.rpc('mi_calendario', { p_nuevo: $('p-cal').value }));
   ocupado(e.target, false);
   if (err) { console.warn(err); return error('e-perfil', traducir(err)); }
   Object.assign(perfil, cambios);
