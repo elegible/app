@@ -48,7 +48,7 @@ export function iniciarPortada($, url, llave) {
     $('g-titulo').textContent = L.titulo; $('g-gratis').textContent = L.gratis;
     $('g-sub').classList.remove('hidden'); $('g-nota').classList.remove('hidden');
     const orden = [0, 1, 2, 3];
-    if (!L.dos) for (let j = 3; j > 0; j--) { const r = Math.floor(Math.random() * (j + 1)); [orden[j], orden[r]] = [orden[r], orden[j]]; }
+    for (let j = 3; j > 0; j--) { const r = Math.floor(Math.random() * (j + 1)); [orden[j], orden[r]] = [orden[r], orden[j]]; }
     $('g-caja').innerHTML = `<p class="eti">${L.eti}</p><h2>${esc(L.q)}</h2><div class="g-ops${L.dos ? ' dos' : ''}">${orden.map(k => `<button type="button" data-k="${k}">${esc(L.o[k])}</button>`).join('')}</div>`;
     $('g-caja').querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => respuesta(L, +b.dataset.k)));
   }
