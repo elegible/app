@@ -205,14 +205,42 @@ input:focus,select:focus{border-color:var(--pen)}
 #saludo{margin-bottom:4px}.sub-saludo{margin:0 0 18px}
 .pie{border-top:1px solid var(--line);padding-top:18px}
 .pasos{margin:4px 0 16px;padding-left:22px;color:var(--soft);font-size:15px}.pasos li{margin:3px 0}
-#entrar{scroll-margin-top:84px}
+/* Portada: la primera pregunta del diagnóstico */
+body.linea-s11{--pen:light-dark(#17305e,#a9c1f5);--penbg:light-dark(#e6ebf6,#1d2b4a);--onpen:light-dark(#ffffff,#101a30)}
+body.linea-s11 [data-solo=procuraduria],body:not(.linea-s11) [data-solo=saber11]{display:none!important}
+.gancho{margin:-8px 0 30px}
+.lineas{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:var(--line);margin:0 0 16px}
+.lineas button{min-height:44px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.lineas button[aria-pressed=true]{background:var(--pen);color:var(--onpen)}
+.gancho h1{font-size:clamp(28px,7.6vw,38px);margin:0 0 12px;text-wrap:balance}
+#g-sub{margin:-6px 0 12px}
+body.linea-s11 .confianza{grid-template-columns:1fr 1fr}
+.g-caja{background:light-dark(#1d5e4a,#143d31);color:#fff;border-radius:20px;padding:16px;outline:0}
+body.linea-s11 .g-caja{background:light-dark(#17305e,#1b2c52)}
+.g-caja .eti{font-size:14px;font-weight:600;color:#f7cf6b;margin:0 0 6px}
+.g-caja h2{font:600 19px/1.35 Archivo,system-ui,sans-serif;color:#fff;margin:0 0 14px}
+.g-caja h2.fallo,.g-caja h2.acierto{font:400 32px/1.1 "Young Serif",Georgia,serif}
+.g-caja p{margin:0 0 14px}
+.g-ops{display:grid;gap:8px}.g-ops.dos{grid-template-columns:1fr 1fr}
+.g-ops button{min-height:52px;padding:9px 14px;border:0;border-radius:12px;background:#fffdf8;color:#17322a;font:inherit;font-size:15px;font-weight:600;line-height:1.35;text-align:left;cursor:pointer}
+.g-ops.dos button{text-align:center;font-size:17px;font-weight:700}
+.g-sol{background:rgba(255,255,255,.12);border-radius:12px;padding:12px 14px;margin:0 0 16px}.g-sol b{display:block;margin-bottom:4px}
+.g-caja .btn{background:#f2b84b;color:#17322a}
+.lineas button:focus-visible,.g-ops button:focus-visible{outline:3px solid var(--dot);outline-offset:2px}
+.g-gratis{text-align:center;font-weight:600;color:var(--pen);margin:14px 0 2px}.g-nota{text-align:center;margin:0}
+.portada h2{position:relative;z-index:1;color:#f6f3ec;font-size:30px}
+/* Entrar a la cuenta: solo se ve el ingreso */
+#v-login:not(.entrar) #entrar,#v-login:not(.entrar) #sin-cuenta{display:none}
+#v-login.entrar>*:not(#entrar):not(#sin-cuenta){display:none!important}
+body:has(#v-login.entrar) .hdr-entrar{display:none!important}
+#sin-cuenta{display:block;width:100%;min-height:48px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <a class="brand" href="./">Elegible<span class="dot">.</span></a>
-    <button type="button" class="hdr-entrar" id="hdr-entrar">Entrar</button>
+    <button type="button" class="hdr-entrar" id="hdr-entrar">Entrar a mi cuenta</button>
     <nav id="nav" class="hidden"><button class="link hidden" id="go-admin" style="margin-right:14px">Panel</button><button class="link" id="go-perfil">Mi perfil</button></nav>
   </header>
 
@@ -220,22 +248,21 @@ input:focus,select:focus{border-color:var(--pen)}
 
   <!-- Login con código por correo -->
   <main id="v-login" class="hidden">
-    <section class="portada">
-      <div class="eli" id="eli"><span>Avatar con IA</span><img src="eli.webp" width="900" height="775" alt="Eli, la asistente virtual de Elegible, sonriendo">
-        <video id="eli-v" muted playsinline preload="none" poster="bienvenida.webp" width="720" height="934" aria-label="Bienvenida de Eli, 25 segundos, con subtítulos en pantalla"></video>
-        <button type="button" class="eli-x" id="eli-cerrar" aria-label="Cerrar el video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <section class="gancho" id="gancho">
+      <div class="lineas" role="group" aria-label="Elige tu prueba">
+        <button type="button" data-linea="procuraduria" aria-pressed="true">Procuraduría</button>
+        <button type="button" data-linea="saber11" aria-pressed="false">Saber 11</button>
       </div>
-      <div class="eli-ctl"><button type="button" id="eli-voz" data-m="p_voz">Escuchar a Eli</button><button type="button" id="eli-pausa">Pausar</button></div>
-      <button type="button" class="link" id="eli-ver">Ver la bienvenida de Eli</button>
-      <h1><span class="saludo-eli">Hola, soy Eli. </span>¿Vemos cómo vas para tu concurso<span class="dot">?</span></h1>
-      <p>Diagnóstico gratis para el concurso de la <b>Procuraduría</b> o el <b>Saber 11</b>. Creas tu cuenta con tu correo, eliges tu prueba y ves tu puntaje por área.</p>
-      <button class="btn" type="button" data-ir-registro data-m="p_diag">Hacer mi diagnóstico gratis</button>
-      <button class="link" type="button" id="ir-entrar" data-m="p_ya_cuenta">Ya tengo cuenta: entrar</button>
+      <h1 id="g-titulo">¿Pasarías hoy la prueba de la Procuraduría?</h1>
+      <p class="muted" id="g-sub">Compruébalo ya. Toca tu respuesta:</p>
+      <div class="g-caja" id="g-caja"></div>
+      <p class="g-gratis" id="g-gratis"></p>
+      <p class="muted small g-nota" id="g-nota">Empiezas sin registrarte.</p>
     </section>
 
     <div class="card" id="entrar">
-      <h2 id="t-registro">Empieza gratis<span class="dot">.</span></h2>
-      <ol class="pasos"><li>Escribe tu correo y te enviamos un código.</li><li>Completa tus datos.</li><li>Elige tu diagnóstico: Procuraduría o Saber 11.</li></ol>
+      <h1 id="t-registro">Entra a tu cuenta<span class="dot">.</span></h1>
+      <p class="muted" id="t-entrar"></p>
       <form id="f-correo" novalidate>
         <label>Tu correo<input id="correo" type="email" autocomplete="email" inputmode="email" placeholder="nombre@correo.com"></label>
         <p class="err hidden" id="e-correo" role="alert"></p>
@@ -248,26 +275,32 @@ input:focus,select:focus{border-color:var(--pen)}
         <button class="btn" type="submit">Entrar</button>
         <button class="link" type="button" id="cambiar-correo">Usar otro correo</button>
       </form>
-      <p class="muted small" style="margin:14px 0 0;text-align:center">¿Ya tienes cuenta o ya pagaste? Entra con el mismo correo y vas directo a tu preparación.</p>
+      <p class="muted small" style="margin:14px 0 0;text-align:center">Usa el mismo correo con el que hiciste el diagnóstico o pagaste. No necesitas contraseña.</p>
     </div>
+    <button type="button" class="link" id="sin-cuenta">Aún no tengo cuenta: hacer el diagnóstico</button>
+
 
 
     <ul class="confianza" aria-label="Por qué Elegible">
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Diagnóstico gratis</li>
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Sin contraseñas</li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/></svg>Garantía de 14 días</li>
+      <li data-solo="procuraduria"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/></svg>Garantía de 14 días</li>
     </ul>
 
 
-    <section class="reto" aria-label="Pregunta de ejemplo">
-      <p class="small">Ponte a prueba</p>
-      <p class="q">¿El Defensor del Pueblo depende del Procurador?</p>
-      <div class="ops"><button type="button" data-r="si">Sí, depende</button><button type="button" data-r="no">No, es autónomo</button></div>
-      <p class="exp hidden" id="reto-exp" role="status"></p>
-      <button class="btn hidden" type="button" id="reto-sigue" data-ir-registro data-m="p_diag_reto">Hacer mi diagnóstico gratis</button>
+
+    <section class="portada" data-solo="procuraduria" aria-labelledby="t-eli">
+      <div class="eli" id="eli"><span>Avatar con IA</span><img src="eli.webp" width="900" height="775" alt="Eli, la asistente virtual de Elegible, sonriendo">
+        <video id="eli-v" muted playsinline preload="none" poster="bienvenida.webp" width="720" height="934" aria-label="Bienvenida de Eli, 25 segundos, con subtítulos en pantalla"></video>
+        <button type="button" class="eli-x" id="eli-cerrar" aria-label="Cerrar el video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="eli-ctl"><button type="button" id="eli-voz" data-m="p_voz">Escuchar a Eli</button><button type="button" id="eli-pausa">Pausar</button></div>
+      <button type="button" class="link" id="eli-ver">Ver la bienvenida de Eli</button>
+      <h2 id="t-eli"><span class="saludo-eli">Hola, soy Eli. </span>Te acompaño hasta el día de la prueba<span class="dot">.</span></h2>
+      <p>Descubres qué reforzar, practicas todos los días y te mides con simulacros.</p>
     </section>
 
-    <section class="dentro" aria-labelledby="t-dentro">
+    <section class="dentro" data-solo="procuraduria" aria-labelledby="t-dentro">
       <h2 id="t-dentro">Así te preparas por dentro<span class="dot">.</span></h2>
       <div class="tira" tabindex="0" role="group" aria-label="Pantallas de la app, desliza para ver más">
         <figure><img src="app-2.webp" width="720" height="1280" loading="lazy" alt="Pregunta de práctica respondida, con la explicación debajo"><figcaption><b>Practica a diario</b> 15 preguntas, cada una con su explicación.</figcaption></figure>
@@ -277,7 +310,7 @@ input:focus,select:focus{border-color:var(--pen)}
       <p class="muted small">Pantallas de la app con datos de ejemplo.</p>
     </section>
 
-    <section class="card oferta" aria-labelledby="t-oferta">
+    <section class="card oferta" data-solo="procuraduria" aria-labelledby="t-oferta">
       <h2 id="t-oferta">Plan Procuraduría<span class="dot">.</span></h2>
       <p class="precio" id="of-precio">COP 99.000 <span>hasta el 31 de diciembre</span></p>
       <p class="muted" id="of-nota">Desde el 1 de enero, COP 149.000. También en 2 cuotas: $50.000 hoy y $49.000 el 15 de enero.</p>
@@ -286,7 +319,15 @@ input:focus,select:focus{border-color:var(--pen)}
       <a class="btn" data-m="p_plan" href="https://wa.me/573001387025?text=Hola%2C%20quiero%20el%20plan%20Procuradur%C3%ADa" target="_blank" rel="noopener">Quiero el plan</a>
     </section>
 
-    <section class="dudas" aria-labelledby="t-dudas">
+    <section class="card oferta" data-solo="saber11" aria-labelledby="t-oferta11">
+      <h2 id="t-oferta11">Plan Saber 11<span class="dot">.</span></h2>
+      <p class="precio">COP 59.000</p>
+      <p class="muted">Armado con el resultado de tu diagnóstico.</p>
+      <ul class="incluye"><li>Una semana de estudio cada lunes, hasta el examen</li><li>Práctica tipo Icfes con explicación</li><li>Mini simulacro cada sábado</li><li>Seguimiento de Eli por WhatsApp</li></ul>
+      <a class="btn" data-m="p_plan" href="https://wa.me/573001387025?text=Hola%2C%20quiero%20el%20plan%20Saber%2011" target="_blank" rel="noopener">Quiero el plan</a>
+    </section>
+
+    <section class="dudas" data-solo="procuraduria" aria-labelledby="t-dudas">
       <h2 id="t-dudas">Antes de decidir<span class="dot">.</span></h2>
       <details><summary>¿Me sirve para mi cargo?</summary><p>Tu plan se arma con el cargo al que te inscribiste. Las preguntas de la app son generales, iguales para todos los cargos: Constitución, régimen disciplinario, función pública, estructura de la Procuraduría, gestión documental y competencias comportamentales. Las específicas de cada cargo las vamos agregando; si quieres saber si ya están las del tuyo, escríbenos. Si tu cargo pide bachillerato o menos, escríbenos antes de pagar: la Procuraduría puede cambiar la prueba escrita por una práctica.</p></details>
       <details><summary>¿Cuánto tiempo necesito al día?</summary><p>Tú pones el ritmo. La práctica diaria son 15 preguntas y puedes hacerlas desde el celular.</p></details>
@@ -503,6 +544,6 @@ input:focus,select:focus{border-color:var(--pen)}
   </main>
   <footer class="pie muted small"><a href="https://elegible.github.io/elegible/privacidad.html" target="_blank" rel="noopener">Política de privacidad</a> · Elegible</footer>
 </div>
-<script type="module" src="app.js?v=33"></script>
+<script type="module" src="app.js?v=34"></script>
 </body>
 </html>

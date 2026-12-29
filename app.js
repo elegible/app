@@ -5,9 +5,9 @@ import { iniciarVentas } from './ventas.js?v=1';
 import { iniciarPractica } from './practica.js?v=5';
 import { iniciarSimulacro } from './simulacro.js?v=3';
 import { iniciarExperiencia } from './experiencia.js?v=1';
-import { iniciarPlan } from './plan.js?v=1';
+import { iniciarPlan } from './plan.js?v=2';
 import { iniciarBienvenida } from './bienvenida.js?v=1';
-import { iniciarPortada } from './portada.js?v=3';
+import { iniciarPortada } from './portada.js?v=4';
 
 // Llaves públicas: pueden ir en el navegador. La llave secreta NUNCA va aquí.
 const SB_URL = 'https://wveuoziiscxvokplnvjk.supabase.co';
@@ -75,20 +75,17 @@ $('cambiar-correo').addEventListener('click', () => {
 });
 iniciarBienvenida($);
 iniciarPortada($, SB_URL, SB_KEY);
-function irRegistro(nuevo) {
-  $('t-registro').innerHTML = (nuevo ? 'Empieza gratis' : 'Entra con tu correo') + '<span class="dot">.</span>';
-  document.querySelector('#entrar .pasos').classList.toggle('hidden', !nuevo);
-  $('entrar').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('correo').focus({ preventScroll: true });
+// Ingreso: ocupa toda la pantalla. "nuevo" = viene de hacer el diagnóstico y aún no tiene cuenta.
+function modoEntrar(si, nuevo) {
+  $('v-login').classList.toggle('entrar', si);
+  $('t-registro').innerHTML = (nuevo ? 'Empieza tu Semana 1 gratis' : 'Entra a tu cuenta') + '<span class="dot">.</span>';
+  $('t-entrar').textContent = nuevo ? 'Escribe tu correo y te enviamos un código. Usa el mismo del diagnóstico para ver tu resultado.' : 'Escribe tu correo y te enviamos un código. Te llevamos justo a donde ibas.';
+  window.scrollTo(0, 0);
 }
-document.querySelectorAll('[data-ir-registro]').forEach(b => b.addEventListener('click', () => irRegistro(true)));
-$('hdr-entrar').addEventListener('click', () => irRegistro(false));
-$('ir-entrar').addEventListener('click', () => irRegistro(false));
-document.querySelectorAll('.reto [data-r]').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('.reto [data-r]').forEach(x => { x.disabled = true; if (x.dataset.r === 'no') x.classList.add('bien'); });
-  const bien = b.dataset.r === 'no'; if (!bien) b.classList.add('mal');
-  $('reto-exp').textContent = (bien ? '¡Correcto! ' : 'Cambió en 2015. ') + 'Forma parte del Ministerio Público, pero ejerce sus funciones de manera autónoma. Acto Legislativo 02 de 2015.';
-  $('reto-exp').classList.remove('hidden');
-}));
+$('hdr-entrar').addEventListener('click', () => { window.elegibleMedir('p_ya_cuenta'); modoEntrar(true, false); $('correo').focus({ preventScroll: true }); });
+$('sin-cuenta').addEventListener('click', () => modoEntrar(false, false));
+// Quien vuelve del diagnóstico (o de un enlace del correo vencido) cae directo en el ingreso
+if (/^(diag|app)/.test(new URLSearchParams(location.search).get('src') || '') || /error=/.test(location.hash)) modoEntrar(true, /^diag/.test(new URLSearchParams(location.search).get('src') || ''));
 ['correo', 'codigo'].forEach(id => $(id).addEventListener('input', () => error('e-' + id, '')));
 
 // ---------- Datos del usuario ----------
@@ -99,6 +96,7 @@ async function cargarPerfil() {
 }
 
 async function entrar() {
+  document.body.classList.remove('linea-s11');   // los colores de la portada no pasan a la cuenta
   try {
     perfil = await cargarPerfil();
     if (!perfil || !perfil.nombre || !perfil.acepta_datos) {
@@ -171,8 +169,8 @@ function precargarDiagnostico() {
   const wa = (perfil.whatsapp || '').replace(/^57/, '');
   try {
     const d = JSON.parse(localStorage.getItem('elegible-diag') || 'null') || {};
-    localStorage.setItem('elegible-diag', JSON.stringify({ ...d, nombre: perfil.nombre, wa, correo: usuario.email }));
-    localStorage.setItem('dx-s11-contacto', JSON.stringify({ wa, correo: usuario.email, okwa: !!perfil.acepta_whatsapp }));
+    localStorage.setItem('elegible-diag', JSON.stringify({ ...d, nombre: perfil.nombre, wa, correo: usuario.email, okdatos: !!perfil.acepta_datos, okwa: !!perfil.acepta_whatsapp }));
+    localStorage.setItem('dx-s11-contacto', JSON.stringify({ wa, correo: usuario.email, okwa: !!perfil.acepta_whatsapp, ok: !!perfil.acepta_datos, nombre: perfil.nombre }));
   } catch (e) {}
 }
 const FUNDADOR = () => new Date() < new Date('2027-01-01T00:00:00-05:00');
@@ -217,7 +215,7 @@ async function pintarInicio() {
   const finPrueba = pr && pr.terminada ? `<span class="pill">Semana 1 terminada</span>
        <p style="margin:10px 0 18px">Terminaste tu Semana 1 gratis. ${s11 ? 'Para seguir practicando con tu plan semana a semana hasta el examen, activa tu plan Saber 11.' : 'Para seguir con la práctica diaria, los simulacros y tu plan semana a semana, activa tu plan.'}</p>` : '';
   const vi = $('v-inicio');
-  vi.insertBefore($('c-plan'), enPrueba || faltaInsc ? $('c-simulacro') : $('c-miplan'));
+  vi.insertBefore($('c-plan'), s ? $('c-elige') : enPrueba || faltaInsc ? $('c-simulacro') : $('c-miplan'));   // con plan activo, primero lo que toca hoy
   $('c-prueba').classList.toggle('hidden', !enPrueba && !faltaInsc);
   if (faltaInsc) pedirInscripcion();
   if (enPrueba) $('c-prueba').innerHTML = `<span class="pill">Semana 1 gratis</span>
@@ -357,7 +355,7 @@ $('volver-admin').addEventListener('click', abrirPanel);
 sb.auth.onAuthStateChange((evento, sesion) => {
   const nuevo = sesion?.user || null;
   if (nuevo && (!usuario || usuario.id !== nuevo.id)) { usuario = nuevo; setTimeout(entrar, 0); }
-  else if (!nuevo) { usuario = null; perfil = null; $('f-codigo').classList.add('hidden'); $('f-correo').classList.remove('hidden'); ver('login'); }
+  else if (!nuevo) { document.body.classList.toggle('linea-s11', !!document.querySelector('[data-linea=saber11][aria-pressed=true]')); usuario = null; perfil = null; $('f-codigo').classList.add('hidden'); $('f-correo').classList.remove('hidden'); ver('login'); }
 });
 
 // App instalable (modo sin conexión básico)

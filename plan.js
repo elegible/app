@@ -72,10 +72,10 @@ export function iniciarPlan(sb, $, esc, ver, volver, waAyuda) {
       c.innerHTML = `<h2>Tu plan de estudio<span class="dot">.</span></h2><p>Todavía no lo tenemos cargado aquí. Escríbenos y lo agregamos.</p><a class="btn ghost" href="${waAyuda}" target="_blank" rel="noopener">Pedir mi plan por WhatsApp</a>`; return;
     }
     const s = sem.find(x => x.n === actual), total = sem.length ? sem[sem.length - 1].n : 1;
-    c.innerHTML = `<h2>Tu plan de estudio<span class="dot">.</span></h2>
+    c.innerHTML = `<h2 style="font-size:30px">Continúa tu semana ${actual}<span class="dot">.</span></h2>
       <p style="margin-bottom:4px"><b>Semana ${actual} de ${total}</b>${s ? ` <span class="muted small">${esc(s.fechas)}</span>` : ''}</p>
       <p>${s ? esc(mayus(s.tema)) : 'Tu punto de partida: qué estudiar cada día y un mini simulacro.'}</p>
-      <button class="btn" type="button" id="mp-abrir">Abrir mi plan</button>`;
+      <button class="btn" type="button" id="mp-abrir">Ver mi plan y mi material</button>`;
     $('mp-abrir').addEventListener('click', abrir);
   }
 
