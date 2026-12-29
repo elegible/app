@@ -5,8 +5,9 @@ const BANCO_URL = 'https://elegible.github.io/elegible/index.html';
 const PASOS = [
   ['visita', 'Entraron a la página'], ['inicio', 'Empezaron el diagnóstico'],
   ['checkpoint', 'Terminaron las 12 preguntas'], ['wa_rapido', 'Pidieron el puntaje rápido por WhatsApp'],
+  ['contacto', 'Dejaron sus datos'],
   ['datos', 'Siguieron con las 36 restantes'], ['avance24', 'Llegaron a la pregunta 24'],
-  ['fin_preguntas', 'Terminaron las 48'], ['contacto', 'Dejaron su WhatsApp']
+  ['fin_preguntas', 'Terminaron las 48']
 ];
 
 export function iniciarLeads(sb, $, esc) {
@@ -39,7 +40,7 @@ export function iniciarLeads(sb, $, esc) {
     if (cl.error) console.warn(cl.error);
     CLIENTES = new Set(cl.data || []);   // ya compraron: no se tratan como leads
     await cargarHistorial();
-    seguimiento();
+    seguimiento(); aMedias();
     if (!CACHE.length) { $('l-recientes').innerHTML = '<p class="muted">Todavía no hay diagnósticos guardados.</p>'; return; }
     $('l-recientes').innerHTML = '<div class="tabla"><table><thead><tr><th>Fecha</th><th>Nombre</th><th>WhatsApp</th><th>Diagnóstico</th><th>Puntaje</th><th>Área más baja</th><th>Seguimiento</th></tr></thead><tbody>' +
       CACHE.slice(0, 40).map((r, k) => {
@@ -217,6 +218,47 @@ export function iniciarLeads(sb, $, esc) {
     }));
   }
 
+  // ---------- Dejaron sus datos tras las primeras preguntas y no terminaron ----------
+  function mensajeAMedias(r) {
+    const s11 = r.convocatoria_id === 'icfes-saber11', quien = String(r.acudiente || r.nombre).trim().split(/\s+/)[0];
+    if (s11) {
+      const n = Math.round((r.puntaje || 0) / 20), ac = !!r.acudiente;
+      return `Hola ${quien} 👋 Te escribo de Elegible por el diagnóstico Saber 11${ac ? ' de ' + r.nombre : ''}.\n\nEn las primeras 5 preguntas ${ac ? 'acertó' : 'acertaste'} ${n}. Faltan 45 para conocer el puntaje estimado en las cinco pruebas. ${ac ? 'Puede seguir en el mismo celular donde empezó' : 'Puedes seguir en el mismo celular donde empezaste'}:\nhttps://elegible.github.io/icfes/?src=WA\n\n¿Te puedo ayudar con alguna duda?`;
+    }
+    return `Hola ${quien} 👋 Te escribo de Elegible por tu diagnóstico para el concurso de la Procuraduría.\n\nTu puntaje inicial fue ${r.puntaje} de 100. Te faltan 36 preguntas para ver tu resultado por área y saber qué reforzar. Puedes seguir aquí:\nhttps://elegible.github.io/elegible/?${r.codigo ? 'c=' + r.codigo + '&' : ''}src=WA\n\n¿Te puedo ayudar con alguna duda?`;
+  }
+  async function aMedias() {
+    const caja = $('am-lista');
+    const { data, error } = await sb.rpc('admin_contactos_a_medias');
+    if (error) { console.warn(error); $('am-n').textContent = ''; caja.innerHTML = '<p class="err">No se pudieron leer estos contactos. Toca «Actualizar» en Últimos diagnósticos.</p>'; return; }
+    const L = data || [], pend = L.filter(r => !r.contactado_en), ya = L.filter(r => r.contactado_en);
+    const porEscribir = pend.filter(r => !pidioNo(r)).length;
+    $('am-n').textContent = porEscribir ? porEscribir + ' por escribir' : 'al día';
+    const fila = r => {
+      const s11 = r.convocatoria_id === 'icfes-saber11', no = pidioNo(r), reciente = Date.now() - new Date(r.creado) < 2 * 36e5;
+      const wa = no ? '' : `https://wa.me/${esc(digitos(r))}?text=${encodeURIComponent(mensajeAMedias(r))}`;
+      return `<div class="seg"><div class="quien"><b>${esc(r.nombre)}</b> · ${s11 ? 'Saber 11 · ' + Math.round((r.puntaje || 0) / 20) + ' de 5' : 'Procuraduría · ' + esc(r.puntaje) + ' puntos'}
+          ${r.acudiente ? `<div class="small">Acudiente: ${esc(r.acudiente)}</div>` : ''}
+          <div class="muted small">${esc(s11 ? 'Calendario ' + (r.calendario || '') : (r.cargo || '') + (r.numero_convocatoria ? ' · convocatoria ' + r.numero_convocatoria : ''))}</div>
+          <div class="muted small">${esc(r.whatsapp)} · <span class="${r.contactado_en ? '' : 'espera'}">${r.contactado_en ? 'contactado ' + esc(hace(r.contactado_en)) : esc(hace(r.creado))}</span></div>
+          ${no ? `<div class="small"><b>${AVISO_NO}</b></div>` : !r.contactado_en && reciente ? '<div class="small"><b>Puede estar respondiendo todavía. Dale un par de horas.</b></div>' : ''}
+          ${!no && !r.acepta_whatsapp ? '<div class="muted small">No aceptó recordatorios: escríbele una sola vez, sobre su resultado.</div>' : ''}</div>
+        <div class="acciones">${wa && !r.contactado_en ? `<a class="btn" target="_blank" rel="noopener" href="${wa}" data-am-wa="${esc(r.id)}">Escribir por WhatsApp</a>` : ''}
+          <button class="btn ghost" type="button" data-am="${esc(r.id)}" data-si="${r.contactado_en ? '' : '1'}">${r.contactado_en ? 'Deshacer contactado' : 'Marcar contactado'}</button></div></div>`;
+    };
+    caja.innerHTML = (pend.length ? pend.map(fila).join('') : '<p class="muted">No hay nadie por escribir en esta lista.</p>') +
+      (ya.length ? `<details class="contactados"><summary>Ya contactados (${ya.length})</summary>${ya.map(fila).join('')}</details>` : '') + '<p class="err hidden" id="e-am" role="alert"></p>';
+    caja.querySelectorAll('[data-am]').forEach(b => b.addEventListener('click', async () => {
+      b.disabled = true;
+      const { error: e } = await sb.rpc('admin_marcar_a_medias', { p_id: b.dataset.am, p_contactado: !!b.dataset.si });
+      if (e) { console.warn(e); b.disabled = false; $('e-am').textContent = 'No se pudo guardar. Revisa la conexión e intenta de nuevo.'; $('e-am').classList.remove('hidden'); return; }
+      aMedias();
+    }));
+    caja.querySelectorAll('[data-am-wa]').forEach(a => a.addEventListener('click', () => {
+      const b = caja.querySelector(`[data-am="${a.dataset.amWa}"]`); b.classList.remove('ghost'); b.textContent = '¿Ya le escribiste? Marcar contactado';
+    }));
+  }
+
   function textoErrores(r, errs) {
     const x = json(r.respuestas);
     return 'Lead: ' + r.nombre + ' · ' + (x.cargo || '') + ' · ' + Math.round(r.puntaje_total) + (r.convocatoria_id === 'icfes-saber11' ? '/500' : '/100') + ' · ' + mins(x.tiempo_segundos) +
@@ -242,8 +284,8 @@ export function iniciarLeads(sb, $, esc) {
     $('l-detalle').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  const ACCIONES = [['p_visita', 'Vieron la portada'], ['p_diag', 'Tocaron «Hacer mi diagnóstico»'], ['p_diag_reto', 'Tocaron el diagnóstico tras la pregunta'], ['p_entrar', 'Escribieron en la casilla del correo'], ['p_codigo', 'Pidieron el código (nuevos y de regreso)'], ['p_cuenta', 'Completaron sus datos (cuenta nueva)'], ['p_elige_pgn', 'Eligieron el diagnóstico Procuraduría'], ['p_elige_s11', 'Eligieron el diagnóstico Saber 11'], ['p_ya_cuenta', 'Tocaron «Ya tengo cuenta»'], ['p_plan', 'Tocaron «Quiero el plan»'], ['p_reto', 'Respondieron la pregunta'], ['p_voz', 'Escucharon a Eli'], ['p_linea', 'Escribieron a la línea principal'], ['p_wa', 'Prefirieron WhatsApp (botón anterior)'], ['p_saber11', 'Fueron a Saber 11 (botón anterior)']];
-  const ANTERIORES = new Set(['p_wa', 'p_saber11']);   // botones que ya no están: solo se muestran si tienen datos
+  const ACCIONES = [['p_visita', 'Vieron la portada'], ['p_reto', 'Respondieron la primera pregunta'], ['p_diag', 'Siguieron al diagnóstico'], ['p_diag_reto', 'Tocaron el diagnóstico tras la pregunta'], ['p_entrar', 'Escribieron en la casilla del correo'], ['p_codigo', 'Pidieron el código (nuevos y de regreso)'], ['p_cuenta', 'Completaron sus datos (cuenta nueva)'], ['p_elige_pgn', 'Eligieron el diagnóstico Procuraduría'], ['p_elige_s11', 'Eligieron el diagnóstico Saber 11'], ['p_ya_cuenta', 'Tocaron «Entrar a mi cuenta»'], ['p_plan', 'Tocaron «Quiero el plan»'], ['p_voz', 'Escucharon a Eli'], ['p_linea', 'Escribieron a la línea principal'], ['p_wa', 'Prefirieron WhatsApp (botón anterior)'], ['p_saber11', 'Fueron a Saber 11 (botón anterior)']];
+  const ANTERIORES = new Set(['p_wa', 'p_saber11', 'p_diag_reto']);   // botones que ya no están: solo se muestran si tienen datos
   // Automática: marcada como robot, o de fuera de Colombia sin tocar nada distinto de la casilla del correo
   // (así llegan los revisores de enlaces de Facebook; una persona en el exterior que sí usa la portada se cuenta).
   function sinRobots(ev) {
