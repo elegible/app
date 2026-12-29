@@ -5,7 +5,7 @@ import { iniciarVentas } from './ventas.js?v=1';
 import { iniciarPractica } from './practica.js?v=6';
 import { iniciarSimulacro } from './simulacro.js?v=3';
 import { iniciarExperiencia } from './experiencia.js?v=1';
-import { iniciarPlan } from './plan.js?v=2';
+import { iniciarPlan } from './plan.js?v=3';
 import { iniciarBienvenida } from './bienvenida.js?v=1';
 import { iniciarPortada } from './portada.js?v=5';
 
@@ -141,6 +141,23 @@ const WA_S11 = 'https://wa.me/573001387025?text=' + encodeURIComponent('Hola, El
 const SRC_ELIGE = () => { let x = ''; try { x = localStorage.getItem('elegible-src') || ''; } catch (e) {} return 'app' + (x ? '-' + x : '').slice(0, 16); };
 // Los diagnósticos están en el mismo sitio: se les dejan los datos de la cuenta para que no los pidan otra vez
 // y el resultado quede unido a este correo.
+// Saber 11: plan de la Semana 1 gratis, en las dos áreas más bajas del diagnóstico (página semana1.html)
+function semana1Saber(dx) {
+  const CLAVE = { 'Matemáticas': 'ma', 'Lectura crítica': 'lc', 'Sociales y ciudadanas': 'sc', 'Ciencias naturales': 'cn', 'Inglés': 'in' };
+  const orden = Object.keys(CLAVE), ej = (dx && dx.puntaje_por_eje) || {};
+  const bajas = orden.filter(a => ej[a] != null).sort((a, b) => ej[a] - ej[b] || orden.indexOf(a) - orden.indexOf(b)).slice(0, 2);
+  const c = $('c-miplan');
+  if (bajas.length < 2) { c.classList.add('hidden'); return; }
+  const n = perfil.nombre.trim().slice(0, 40).trim(), p = bajas.map(a => CLAVE[a]).join(',');
+  let h = 2166136261; for (const ch of 'elegible-s11|' + n.toLowerCase() + '|' + p) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  const cod = h.toString(36).slice(0, 6);
+  let hechos = 0; try { const st = JSON.parse(localStorage.getItem('s11-sem1-' + cod)) || {}; hechos = Object.values(st).filter(x => x && x.fin).length; } catch (e) {}
+  c.innerHTML = `<h2>Tu plan de la Semana 1<span class="dot">.</span></h2>
+       <p>Esta semana refuerzas <b>${esc(bajas[0])}</b> ${bajas[1] === 'Inglés' ? 'e' : 'y'} <b>${esc(bajas[1])}</b>. Cada día tienes un repaso corto con preguntas, y el sábado un mini simulacro de 15.</p>
+       <p class="muted small">${hechos ? hechos + ' de 6 días terminados' : 'Gratis: unos 45 minutos al día.'}</p>
+       <a class="btn" href="https://elegible.github.io/icfes/semana1.html?n=${encodeURIComponent(n)}&p=${p}&c=${cod}&app=1">${hechos ? 'Seguir mi Semana 1' : 'Abrir mi Semana 1'}</a>`;
+  c.classList.remove('hidden');
+}
 // Convocatoria del aspirante: mismo selector del diagnóstico (inscripcion.js)
 function pedirInscripcion() {
   $('c-prueba').innerHTML = `<span class="pill">Semana 1 gratis</span>
@@ -216,11 +233,13 @@ async function pintarInicio() {
        <p style="margin:10px 0 18px">Terminaste tu Semana 1 gratis. ${s11 ? 'Para seguir practicando con tu plan semana a semana hasta el examen, activa tu plan Saber 11.' : 'Para seguir con la práctica diaria, los simulacros y tu plan semana a semana, activa tu plan.'}</p>` : '';
   const vi = $('v-inicio');
   vi.insertBefore($('c-plan'), s ? $('c-elige') : enPrueba || faltaInsc ? $('c-simulacro') : $('c-miplan'));   // con plan activo, primero lo que toca hoy
+  if (enPrueba) vi.insertBefore($('c-miplan'), $('c-practica'));   // Semana 1 gratis: primero el plan, luego la práctica
+  else vi.insertBefore($('c-miplan'), $('c-prueba'));
   $('c-prueba').classList.toggle('hidden', !enPrueba && !faltaInsc);
   if (faltaInsc) pedirInscripcion();
   if (enPrueba) $('c-prueba').innerHTML = `<span class="pill">Semana 1 gratis</span>
        <h2 style="margin-top:10px">${pr.dia ? 'Día ' + Math.min(pr.dia, 7) + ' de 7' : 'Empieza tu Semana 1'}<span class="dot">.</span></h2>
-       <p class="muted" style="margin:0">Practica 15 preguntas al día${s11 ? ' tipo Icfes' : ''}, armadas con tu diagnóstico, cada una con su explicación. Tienes 7 días desde tu primera práctica; después sigues con el plan.</p>`;
+       <p class="muted" style="margin:0">Practica 15 preguntas al día${s11 ? ' tipo Icfes' : ''}, armadas con tu diagnóstico, cada una con su explicación. También tienes tu plan de la Semana 1 y un mini simulacro. Son 7 días desde tu primera práctica; después sigues con el plan completo.</p>`;
   const ofertaPGN = `<h2>Activa tu plan Procuraduría<span class="dot">.</span></h2>
        <p>Con el plan tienes:</p>
        <ul class="incluye"><li>Plan de estudio semana a semana hasta la prueba</li><li>15 preguntas diarias con explicación</li><li>Simulacros con tiempo</li><li>Seguimiento por WhatsApp</li></ul>
@@ -241,6 +260,10 @@ async function pintarInicio() {
 
   if (s) {
     if (!plan) plan = iniciarPlan(sb, $, esc, ver, async () => { await pintarInicio(); ver('inicio'); }, `https://wa.me/${WA_ELEGIBLE}?text=` + encodeURIComponent(`Hola Elegible, soy ${perfil.nombre}. Quiero ver mi plan de estudio en la app.`));
+    plan.pintarTarjeta();
+  } else if (enPrueba && s11) semana1Saber(dx);
+  else if (enPrueba) {   // Procuraduría: el plan de la Semana 1 es parte de lo gratis
+    if (!plan) plan = iniciarPlan(sb, $, esc, ver, async () => { await pintarInicio(); ver('inicio'); }, '');
     plan.pintarTarjeta();
   } else $('c-miplan').classList.add('hidden');
 

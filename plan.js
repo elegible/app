@@ -63,6 +63,7 @@ export function iniciarPlan(sb, $, esc, ver, volver, waAyuda) {
     sem.forEach(s => { if (s.desde && s.desde <= hoy) actual = s.n; });
   }
 
+  const diasHechos = () => [...hechos].filter(k => /^s1-d\d$/.test(k)).length;
   async function pintarTarjeta() {
     const c = $('c-miplan');
     try { await cargar(); } catch (e) { console.warn(e); c.innerHTML = '<h2>Tu plan de estudio<span class="dot">.</span></h2><p class="err">No pudimos cargar tu plan. Recarga la página.</p>'; c.classList.remove('hidden'); return; }
@@ -70,6 +71,14 @@ export function iniciarPlan(sb, $, esc, ver, volver, waAyuda) {
     c.classList.remove('hidden');
     if (!d.semana1 && !d.plan) {
       c.innerHTML = `<h2>Tu plan de estudio<span class="dot">.</span></h2><p>Todavía no lo tenemos cargado aquí. Escríbenos y lo agregamos.</p><a class="btn ghost" href="${waAyuda}" target="_blank" rel="noopener">Pedir mi plan por WhatsApp</a>`; return;
+    }
+    if (d.gratis) {   // Semana 1 gratis: 7 días con casilla
+      const n = diasHechos();
+      c.innerHTML = `<h2>Tu plan de la Semana 1<span class="dot">.</span></h2>
+      <p>Qué estudiar cada día según tu diagnóstico, y un mini simulacro de 5 preguntas.</p>
+      <p class="muted small">${n ? n + ' de 7 días terminados' : 'Gratis: siete días, a tu ritmo.'}</p>
+      <button class="btn" type="button" id="mp-abrir">${n ? 'Seguir mi Semana 1' : 'Abrir mi Semana 1'}</button>`;
+      $('mp-abrir').addEventListener('click', abrir); return;
     }
     const s = sem.find(x => x.n === actual), total = sem.length ? sem[sem.length - 1].n : 1;
     c.innerHTML = `<h2 style="font-size:30px">Continúa tu semana ${actual}<span class="dot">.</span></h2>
@@ -82,7 +91,7 @@ export function iniciarPlan(sb, $, esc, ver, volver, waAyuda) {
   function semana1() {
     let dia = 0;
     return secciones(cuerpo(d.semana1)).map(s => {
-      if (/^(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)/i.test(s.titulo)) { dia++; return `<div class="dia">${casilla('s1-d' + dia, '<b>' + esc(s.titulo) + '</b>')}${parrafos(s.lineas)}</div>`; }
+      if (/^(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|d[ií]a \d)/i.test(s.titulo)) { dia++; return `<div class="dia">${casilla('s1-d' + dia, '<b>' + esc(s.titulo) + '</b>')}${parrafos(s.lineas)}</div>`; }
       if (/^respuestas/i.test(s.titulo)) return `<details class="resp"><summary>Ver respuestas y explicación</summary>${parrafos(s.lineas)}</details>`;
       return (s.titulo ? `<h3>${esc(s.titulo)}</h3>` : '') + parrafos(s.lineas);
     }).join('');
@@ -110,6 +119,7 @@ export function iniciarPlan(sb, $, esc, ver, volver, waAyuda) {
     ver('miplan'); window.scrollTo(0, 0);
   }
   function avance() {
+    if (d.gratis) { const n = diasHechos(); $('mp-avance').textContent = `${n} de 7 días terminados`; $('mp-barra').style.width = n / 7 * 100 + '%'; return; }
     const ns = [...new Set([...(d.semana1 ? [1] : []), ...sem.map(s => s.n)])], ok = ns.filter(n => hechos.has('s' + n)).length;
     $('mp-avance').textContent = `${ok} de ${ns.length} semanas terminadas`;
     $('mp-barra').style.width = Math.max(2, ok / Math.max(1, ns.length) * 100) + '%';
