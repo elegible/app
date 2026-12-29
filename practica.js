@@ -22,7 +22,7 @@ export function explicarCon(esc, txt, pm) {
     .replace(/(;\s*la|,\s*la|\.\s*La)\s+([1-4])\b/g, (m, a, n) => a + ' ' + letra(n));
 }
 
-export function iniciarPractica(sb, $, esc, ver, alVolver, CONV = 'procuraduria') {
+export function iniciarPractica(sb, $, esc, ver, alVolver, CONV = 'procuraduria', laEli = () => null) {
   let preguntas = [], i = 0, t0 = 0, perm = [];
 
   const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
@@ -121,12 +121,14 @@ export function iniciarPractica(sb, $, esc, ver, alVolver, CONV = 'procuraduria'
       if (o === p.correcta) b.classList.add('bien');
       else if (o === p.elegida) b.classList.add('mal');
     });
+    const conEli = !!(laEli() && laEli().lista());
     const letraCorrecta = LETRAS[perm.indexOf(p.correcta)];
     $('pr-feedback').innerHTML = `<div class="feedback ${p.acerto ? 'ok' : 'no'}">
       <b>${p.acerto ? '¡Correcto!' : `La respuesta correcta es la ${letraCorrecta}.`}</b>
       <p>${explicar(p.explicacion, perm)}</p>
       ${p.fuente ? `<p class="muted small">Fuente: ${esc(p.fuente)}</p>` : ''}
-      <p class="small"><a href="https://wa.me/573001387025?text=${encodeURIComponent(`Hola, tengo una duda con la pregunta ${p.pregunta_id} de la práctica: `)}" target="_blank" rel="noopener">¿Dudas con esta pregunta? Pregúntale a Eli</a></p></div>`;
+      <p class="small">${conEli ? '<button class="link" type="button" id="pr-eli">No entendí. Pregúntale a Eli</button>' : ''}<a${conEli ? ' class="hidden"' : ''} href="https://wa.me/573001387025?text=${encodeURIComponent(`Hola, tengo una duda con la pregunta ${p.pregunta_id} de la práctica: `)}" target="_blank" rel="noopener">¿Dudas con esta pregunta? Pregúntale a Eli</a></p></div>`;
+    if (conEli) $('pr-eli').addEventListener('click', () => laEli().abrir('pregunta', { pregunta: p.pregunta_id, enunciado: p.enunciado, volver: 'practica' }));
     const ultima = i === preguntas.length - 1;
     $('pr-siguiente').textContent = ultima ? 'Ver mi resumen' : 'Siguiente';
     $('pr-siguiente').classList.remove('hidden');

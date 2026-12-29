@@ -180,6 +180,12 @@ tr.sel{background:var(--penbg)}
 
 /* ---- Presentación más profesional ---- */
 header{position:sticky;top:0;z-index:20;margin:-20px -18px 22px;padding:12px 18px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.eli-cab{display:flex;gap:12px;align-items:center}.eli-cab img{border-radius:50%;object-fit:cover;flex:none;border:2px solid var(--dot)}
+.eli-menu{display:grid;gap:8px;margin-top:14px}.eli-op{min-height:48px;text-align:left;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:var(--pen);font:inherit;font-weight:600;cursor:pointer}.eli-op:hover,.eli-op:focus-visible{border-color:var(--pen)}
+#eli-hilo{display:flex;flex-direction:column;gap:10px;margin:18px 0 12px;min-height:38vh}.eli-b{max-width:88%;border-radius:16px;padding:11px 15px;overflow-wrap:anywhere;scroll-margin-top:90px}.eli-b p{margin:0 0 .6em;line-height:1.5}.eli-b p:last-child{margin:0}
+.eli-b.ella{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}.eli-b.yo{align-self:flex-end;background:var(--penbg);border-bottom-right-radius:4px}.pensando{color:var(--soft)}
+#eli-pie{position:sticky;bottom:0;background:var(--bg);padding:10px 0 6px}#eli-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}#eli-chips .chip{min-height:38px;padding:6px 14px}#eli-form{display:flex;gap:8px}#eli-form input{flex:1;min-width:0;margin:0}#eli-form .btn{width:auto;flex:none}#eli-quedan{margin:8px 0 0}
 .hdr-entrar{display:none;align-items:center;gap:6px;min-height:40px;padding:0 16px;border-radius:999px;border:1.5px solid var(--pen);background:transparent;color:var(--pen);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
 body:has(#v-login:not(.hidden)) .hdr-entrar{display:inline-flex}
 .hdr-entrar:focus-visible{outline:3px solid var(--dot);outline-offset:2px}
@@ -369,6 +375,7 @@ body:has(#v-login.entrar) .hdr-entrar{display:none!important}
     <div class="card hidden" id="c-miplan"></div>
     <div class="card hidden" id="c-prueba"></div>
     <div class="card hidden" id="c-practica"></div>
+    <div class="card hidden" id="c-eli"></div>
     <div class="card hidden" id="c-simulacro"></div>
     <div class="card hidden" id="c-diag"></div>
     <div class="card hidden" id="c-elige"></div>
@@ -376,6 +383,17 @@ body:has(#v-login.entrar) .hdr-entrar{display:none!important}
     <div class="card hidden" id="c-reporte">
       <h2>Tu reporte semanal<span class="dot">.</span></h2>
       <p class="muted" id="t-reporte" style="margin:0"></p>
+    </div>
+  </main>
+
+  <!-- Eli, tutora de estudio -->
+  <main id="v-eli" class="hidden">
+    <div class="cab"><div class="eli-cab"><img src="eli.webp" alt="" width="44" height="44"><h1 style="margin:0">Eli<span class="dot">.</span></h1></div><button class="link" type="button" id="eli-volver">Volver</button></div>
+    <div id="eli-hilo" aria-live="polite"></div>
+    <div id="eli-pie">
+      <div id="eli-chips"></div>
+      <form id="eli-form"><label class="sr" for="eli-texto">Tu pregunta</label><input id="eli-texto" maxlength="600" autocomplete="off" enterkeyhint="send"><button class="btn" id="eli-enviar" type="submit">Enviar</button></form>
+      <p class="muted small" id="eli-quedan"></p>
     </div>
   </main>
 
@@ -429,6 +447,7 @@ body:has(#v-login.entrar) .hdr-entrar{display:none!important}
       <p class="muted small">Lo que escriben en la app. Publica solo las que dicen «Autorizada», sin cambiar el texto y con la firma indicada.</p>
       <div id="x-lista"><p class="muted">Cargando…</p></div>
     </div>
+    <div class="card hidden" id="c-eli-adm"></div>
     <div class="card" id="c-bot">
       <div class="cab"><h2 style="margin:0">Conversaciones del bot<span class="dot">.</span> <span class="chip" id="b-n"></span></h2><button class="btn ghost" id="b-actualizar">Actualizar</button></div>
       <p class="muted small">Todo lo que el bot de WhatsApp (300 138 7025) habla con los aspirantes. Se actualiza solo cada minuto. Toca una fila para ver la conversación.</p>
@@ -552,6 +571,6 @@ body:has(#v-login.entrar) .hdr-entrar{display:none!important}
   </main>
   <footer class="pie muted small"><a href="https://elegible.github.io/elegible/privacidad.html" target="_blank" rel="noopener">Política de privacidad</a> · Elegible</footer>
 </div>
-<script type="module" src="app.js?v=39"></script>
+<script type="module" src="app.js?v=40"></script>
 </body>
 </html>
