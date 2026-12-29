@@ -126,7 +126,7 @@ export function iniciarPractica(sb, $, esc, ver, alVolver, CONV = 'procuraduria'
       <b>${p.acerto ? '¡Correcto!' : `La respuesta correcta es la ${letraCorrecta}.`}</b>
       <p>${explicar(p.explicacion, perm)}</p>
       ${p.fuente ? `<p class="muted small">Fuente: ${esc(p.fuente)}</p>` : ''}
-      <p class="small"><a href="https://wa.me/573001348259?text=${encodeURIComponent(`Hola, tengo una duda con la pregunta ${p.pregunta_id} de la práctica: `)}" target="_blank" rel="noopener">¿Dudas con esta pregunta? Escríbenos</a></p></div>`;
+      <p class="small"><a href="https://wa.me/573001387025?text=${encodeURIComponent(`Hola, tengo una duda con la pregunta ${p.pregunta_id} de la práctica: `)}" target="_blank" rel="noopener">¿Dudas con esta pregunta? Pregúntale a Eli</a></p></div>`;
     const ultima = i === preguntas.length - 1;
     $('pr-siguiente').textContent = ultima ? 'Ver mi resumen' : 'Siguiente';
     $('pr-siguiente').classList.remove('hidden');
