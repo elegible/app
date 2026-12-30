@@ -83,7 +83,7 @@ function modoEntrar(si, nuevo) {
   $('t-entrar').textContent = nuevo ? 'Escribe tu correo y te enviamos un código. Usa el mismo del diagnóstico para ver tu resultado.' : 'Escribe tu correo y te enviamos un código. Te llevamos justo a donde ibas.';
   window.scrollTo(0, 0);
 }
-$('hdr-entrar').addEventListener('click', () => { window.elegibleMedir('p_ya_cuenta'); modoEntrar(true, false); $('correo').focus({ preventScroll: true }); });
+['hdr-entrar', 'ya-cuenta'].forEach(id => $(id).addEventListener('click', () => { window.elegibleMedir('p_ya_cuenta'); modoEntrar(true, false); $('correo').focus({ preventScroll: true }); }));
 $('sin-cuenta').addEventListener('click', () => modoEntrar(false, false));
 // Quien vuelve del diagnóstico (o de un enlace del correo vencido) cae directo en el ingreso
 if (/^(diag|app)/.test(new URLSearchParams(location.search).get('src') || '') || /error=/.test(location.hash)) modoEntrar(true, /^diag/.test(new URLSearchParams(location.search).get('src') || ''));

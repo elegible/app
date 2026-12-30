@@ -187,7 +187,7 @@ header{position:sticky;top:0;z-index:20;margin:-20px -18px 22px;padding:12px 18p
 .eli-b.ella{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}.eli-b.yo{align-self:flex-end;background:var(--penbg);border-bottom-right-radius:4px}.pensando{color:var(--soft)}
 #eli-pie{position:sticky;bottom:0;background:var(--bg);padding:10px 0 6px}#eli-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}#eli-chips .chip{min-height:38px;padding:6px 14px}#eli-form{display:flex;gap:8px}#eli-form input{flex:1;min-width:0;margin:0}#eli-form .btn{width:auto;flex:none}#eli-quedan{margin:8px 0 0}
 .hdr-entrar{display:none;align-items:center;gap:6px;min-height:40px;padding:0 16px;border-radius:999px;border:1.5px solid var(--pen);background:transparent;color:var(--pen);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
-body:has(#v-login:not(.hidden)) .hdr-entrar{display:inline-flex}
+#ya-cuenta{display:block;margin:14px auto 0;min-height:44px;font-size:16px}
 .hdr-entrar:focus-visible{outline:3px solid var(--dot);outline-offset:2px}
 .card,.reto,.ruta{border-color:color-mix(in srgb,var(--line) 80%,transparent);box-shadow:0 1px 2px rgba(23,50,42,.04),0 10px 28px -12px rgba(23,50,42,.14)}
 .card{border-radius:18px;padding:22px}
@@ -264,6 +264,7 @@ body:has(#v-login.entrar) .hdr-entrar{display:none!important}
       <div class="g-caja" id="g-caja"></div>
       <p class="g-gratis" id="g-gratis"></p>
       <p class="muted small g-nota" id="g-nota">Empiezas sin registrarte.</p>
+      <button type="button" class="link" id="ya-cuenta">¿Ya tienes cuenta? Entrar</button>
     </section>
 
     <div class="card" id="entrar">
@@ -571,6 +572,6 @@ body:has(#v-login.entrar) .hdr-entrar{display:none!important}
   </main>
   <footer class="pie muted small"><a href="https://elegible.github.io/elegible/privacidad.html" target="_blank" rel="noopener">Política de privacidad</a> · Elegible</footer>
 </div>
-<script type="module" src="app.js?v=40"></script>
+<script type="module" src="app.js?v=41"></script>
 </body>
 </html>
