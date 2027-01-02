@@ -10,6 +10,7 @@ const PASOS = [
   ['fin_preguntas', 'Terminaron las 48']
 ];
 
+const verCorreo = c => /@wa\.elegible\.invalid$/i.test(c || '') ? 'Entra por WhatsApp' : c;   // cuentas creadas desde el botón de WhatsApp
 export function iniciarLeads(sb, $, esc) {
   let BANCO = [], CACHE = [], listo = false;
 
@@ -305,12 +306,24 @@ export function iniciarLeads(sb, $, esc) {
       '</tbody></table></div><p class="muted small" style="margin-top:10px">Origen: ' + Object.keys(src).sort((a, b) => src[b].size - src[a].size).map(s => esc(s) + ' ' + src[s].size).join(' · ') + '</p>' + nota;
   }
 
+  // Embudo de 6 preguntas (elegible/gratis): pasos y quienes dejaron el celular sin escribir por WhatsApp
+  async function gratis() {
+    const { data: d, error } = await sb.rpc('admin_embudo', { p_dias: 7 });
+    if (error || !d) { console.warn(error); $('l-gratis').innerHTML = errorLectura; return; }
+    const F = [['visitas', 'Abrieron la página'], ['inicio', 'Empezaron las preguntas'], ['seis', 'Terminaron las 6'], ['celular', 'Dejaron su celular'], ['whatsapp', 'Escribieron por WhatsApp'], ['activaron', 'Activaron la Semana 1'], ['practicaron', 'Hicieron su primera práctica'], ['pagaron', 'Pagaron el plan']];
+    const L = d.sin_escribir || [];
+    $('l-gratis').innerHTML = '<div class="tabla"><table class="funnel"><thead><tr><th>Paso</th><th>Personas</th><th>% del paso anterior</th></tr></thead><tbody>' +
+      F.map(([k, t], i) => { const a = i ? d[F[i - 1][0]] : 0; return `<tr><td>${t}</td><td><b>${d[k]}</b></td><td>${a ? Math.round(d[k] / a * 100) + '%' : '–'}</td></tr>`; }).join('') + '</tbody></table></div>' +
+      `<p class="muted small" style="margin-top:10px">En lista de espera del concurso docente: <b>${d.docentes}</b></p>` +
+      (L.length ? `<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600">Dejaron el celular y no escribieron (${L.length})</summary>` + L.map(x => `<div class="act">${esc(x.celular.replace(/^57/, ''))} · ${x.aciertos} de 6<br><a class="link" target="_blank" rel="noopener" href="https://wa.me/${esc(x.celular)}?text=${encodeURIComponent(`Hola, soy Alexander, de Elegible. Ya está listo tu resultado de Procuraduría: acertaste ${x.aciertos} de 6 preguntas. ¿Te envío tu Semana 1 gratis?`)}">Escribirle por WhatsApp</a></div>`).join('') + '</details>' : '');
+  }
+
   async function embudo() {
     $('l-embudo').innerHTML = '<p class="muted">Cargando…</p>';
     const desde = new Date(Date.now() - 7 * 864e5).toISOString();
     const { data, error } = await sb.from('eventos').select('tipo,sesion,pregunta,src,cargo,puntaje,creado,pais,robot').gte('creado', desde).limit(50000);
     if (error) { console.warn(error); $('l-embudo').innerHTML = errorLectura; return; }
-    rapidos();
+    rapidos(); gratis();
     portada((data || []).filter(e => String(e.tipo).startsWith('p_')));
     const fs = $('l-fsrc').value, set = {}, src = {};
     (data || []).filter(e => !fs || (e.src || 'directo') === fs).forEach(e => {
@@ -373,7 +386,7 @@ export function iniciarLeads(sb, $, esc) {
         const practica = c.respondidas
           ? `${c.respondidas} respuestas · ${Math.round(c.aciertos / c.respondidas * 100)}% bien<br><span class="muted small">Última: ${esc(fechaCorta(c.ultima_practica))} · ${c.dias_activos_7d} de 7 días</span>`
           : '<span class="muted">Aún no practica</span>';
-        return `<tr><td><b>${esc(c.nombre || '(sin nombre)')}</b><br><span class="muted small">${esc(c.correo)}</span></td>
+        return `<tr><td><b>${esc(c.nombre || '(sin nombre)')}</b><br><span class="muted small">${esc(verCorreo(c.correo))}</span></td>
           <td>${esc(PLANES[c.plan] || c.plan)}<br><span class="muted small">${c.convocatoria_id === 'icfes-saber11' ? 'Saber 11' : 'Procuraduría'}</span></td>
           <td>${esc(fechaCorta(c.vence))}${alerta}</td><td>${practica}</td>
           <td>${wa ? `<a class="btn ghost" style="min-height:36px;padding:0 12px" target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}">WhatsApp</a>` : ''}</td></tr>`;
@@ -402,7 +415,7 @@ export function iniciarLeads(sb, $, esc) {
         const nota = c.plan_otro_correo ? '<br><span class="small"><b>Ya tiene plan con otro correo</b></span>' : c.plan_vencido ? '<br><span class="small"><b>Tuvo un plan antes</b></span>' : '';
         const accion = c.plan_otro_correo ? '' : pidioNo(c) ? `<br><span class="small"><b>${AVISO_NO}</b></span>` : !wa ? '<br><span class="muted small">Sin WhatsApp</span>' : !c.acepta_whatsapp ? '<br><span class="muted small">No aceptó mensajes</span>'
           : `<br><a class="btn ghost" style="min-height:44px;padding:0 14px;width:auto;margin-top:6px" target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent(mensajeSinPlan(c))}">Escribirle</a>`;
-        return `<tr><td><b>${esc(c.nombre || '(sin nombre)')}</b><br><span class="muted small">${esc(c.correo)}</span>${nota}${accion}</td><td>${esc(fmtF(c.creado))}<br><span class="muted small">${hace(c.creado)}</span></td>
+        return `<tr><td><b>${esc(c.nombre || '(sin nombre)')}</b><br><span class="muted small">${esc(verCorreo(c.correo))}</span>${nota}${accion}</td><td>${esc(fmtF(c.creado))}<br><span class="muted small">${hace(c.creado)}</span></td>
           <td>${c.puntaje == null ? '<span class="muted">No lo ha hecho</span>' : `<b>${Math.round(c.puntaje)}</b> de ${c.diag_convocatoria === 'icfes-saber11' ? '500 · Saber 11' : '100'}`}</td></tr>`;
       }).join('') + '</tbody></table></div>';
   }
@@ -417,7 +430,7 @@ export function iniciarLeads(sb, $, esc) {
     if (!lista.length) { $('x-lista').innerHTML = '<p class="muted">Todavía nadie ha contado su experiencia.</p>'; return; }
     $('x-lista').innerHTML = lista.map((x, k) => {
       const est = x.es_prueba ? '<span class="est medio">Prueba tuya: no publicar</span>' : x.autoriza ? '<span class="est ok">Autorizada</span>' : x.retirado_en ? '<span class="est alerta">Autorización retirada: no publicar</span>' : '<span class="est medio">Privada: no publicar</span>';
-      return `<div class="e"><div class="cab"><b>${esc(x.nombre || x.correo)}</b>${est}</div>
+      return `<div class="e"><div class="cab"><b>${esc(x.nombre || verCorreo(x.correo))}</b>${est}</div>
         <div class="estrellas" role="img" aria-label="${x.calificacion} de 5">${'★'.repeat(x.calificacion)}${'☆'.repeat(5 - x.calificacion)}</div>
         <p style="white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 6px">${esc(x.texto)}</p>
         <p class="muted small" style="margin:0">Firma: <b>${esc(x.firma)}</b> · ${esc(fmtF(x.autoriza ? x.autorizado_en : x.actualizado))} · ${x.respondidas} respuestas en la práctica</p>

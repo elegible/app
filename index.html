@@ -252,6 +252,9 @@ body:has(#v-login.entrar) .hdr-entrar{display:none!important}
 
   <main id="v-cargando"><p class="muted">Cargando…</p></main>
 
+  <!-- Entrada desde el botón de WhatsApp -->
+  <main id="v-activar" class="hidden"></main>
+
   <!-- Login con código por correo -->
   <main id="v-login" class="hidden">
     <section class="gancho" id="gancho">
@@ -282,6 +285,7 @@ body:has(#v-login.entrar) .hdr-entrar{display:none!important}
         <button class="btn" type="submit">Entrar</button>
         <button class="link" type="button" id="cambiar-correo">Usar otro correo</button>
       </form>
+      <p style="margin:14px 0 0"><a class="btn ghost" href="https://wa.me/573001387025?text=ENTRAR">Entré por WhatsApp: pedir mi enlace</a></p>
       <p class="muted small" style="margin:14px 0 0;text-align:center">Usa el mismo correo con el que hiciste el diagnóstico o pagaste. No necesitas contraseña.</p>
     </div>
     <button type="button" class="link" id="sin-cuenta">Aún no tengo cuenta: hacer el diagnóstico</button>
@@ -381,6 +385,7 @@ body:has(#v-login.entrar) .hdr-entrar{display:none!important}
     <div class="card hidden" id="c-diag"></div>
     <div class="card hidden" id="c-elige"></div>
     <div class="card hidden" id="c-experiencia"></div>
+    <div class="card hidden" id="c-respaldo"></div>
     <div class="card hidden" id="c-reporte">
       <h2>Tu reporte semanal<span class="dot">.</span></h2>
       <p class="muted" id="t-reporte" style="margin:0"></p>
@@ -481,6 +486,11 @@ body:has(#v-login.entrar) .hdr-entrar{display:none!important}
       <div id="l-recientes"></div>
     </div>
     <div class="card">
+      <h2>Embudo nuevo · últimos 7 días<span class="dot">.</span></h2>
+      <p class="muted small">Procuraduría: 6 preguntas, celular, WhatsApp y Semana 1 gratis.</p>
+      <div id="l-gratis"></div>
+    </div>
+    <div class="card">
       <h2>Portada · últimos 7 días<span class="dot">.</span></h2>
       <p class="muted small">Qué hacen quienes llegan a la página de entrada sin sesión. Se cuenta una vez por visita.</p>
       <div id="l-portada"></div>
@@ -572,6 +582,6 @@ body:has(#v-login.entrar) .hdr-entrar{display:none!important}
   </main>
   <footer class="pie muted small"><a href="https://elegible.github.io/elegible/privacidad.html" target="_blank" rel="noopener">Política de privacidad</a> · Elegible</footer>
 </div>
-<script type="module" src="app.js?v=41"></script>
+<script type="module" src="app.js?v=42"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-import { iniciarLeads } from './leads.js?v=20';
+import { iniciarLeads } from './leads.js?v=21';
 import { iniciarBot } from './bot.js?v=4';
 import { iniciarVentas } from './ventas.js?v=1';
 import { iniciarPractica } from './practica.js?v=7';
@@ -9,6 +9,7 @@ import { iniciarExperiencia } from './experiencia.js?v=1';
 import { iniciarPlan } from './plan.js?v=3';
 import { iniciarBienvenida } from './bienvenida.js?v=1';
 import { iniciarPortada } from './portada.js?v=5';
+import { tomarEnlace, activar, tarjetaCorreo, esWa, correoVisible } from './activar.js?v=1';
 
 // Llaves públicas: pueden ir en el navegador. La llave secreta NUNCA va aquí.
 const SB_URL = 'https://wveuoziiscxvokplnvjk.supabase.co';
@@ -16,10 +17,11 @@ const SB_KEY = 'sb_publishable_h0h6-uE_0Z7mJTQfRugBcQ_FrS2HkIf';
 const DIAGNOSTICO_URL = 'https://elegible.github.io/elegible/';
 const WA_ELEGIBLE = '573001348259';
 
+let enlace = tomarEnlace(), activando = false;   // viene del botón de WhatsApp
 const sb = createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const VISTAS = ['cargando', 'login', 'bienvenida', 'inicio', 'perfil', 'admin', 'leads', 'ventas', 'practica', 'simulacro', 'miplan', 'eli'];
+const VISTAS = ['cargando', 'login', 'bienvenida', 'inicio', 'perfil', 'admin', 'leads', 'ventas', 'practica', 'simulacro', 'miplan', 'eli', 'activar'];
 const PLANES = { fundador: 'Fundador', basico: 'Básico', premium: 'Premium' };
 
 let usuario = null, perfil = null;
@@ -187,8 +189,8 @@ function precargarDiagnostico() {
   const wa = (perfil.whatsapp || '').replace(/^57/, '');
   try {
     const d = JSON.parse(localStorage.getItem('elegible-diag') || 'null') || {};
-    localStorage.setItem('elegible-diag', JSON.stringify({ ...d, nombre: perfil.nombre, wa, correo: usuario.email, okdatos: !!perfil.acepta_datos, okwa: !!perfil.acepta_whatsapp }));
-    localStorage.setItem('dx-s11-contacto', JSON.stringify({ wa, correo: usuario.email, okwa: !!perfil.acepta_whatsapp, ok: !!perfil.acepta_datos, nombre: perfil.nombre }));
+    localStorage.setItem('elegible-diag', JSON.stringify({ ...d, nombre: perfil.nombre, wa, correo: esWa(usuario.email) ? '' : usuario.email, okdatos: !!perfil.acepta_datos, okwa: !!perfil.acepta_whatsapp }));
+    localStorage.setItem('dx-s11-contacto', JSON.stringify({ wa, correo: esWa(usuario.email) ? '' : usuario.email, okwa: !!perfil.acepta_whatsapp, ok: !!perfil.acepta_datos, nombre: perfil.nombre }));
   } catch (e) {}
 }
 const FUNDADOR = () => new Date() < new Date('2027-01-01T00:00:00-05:00');
@@ -207,7 +209,9 @@ async function pintarInicio() {
   ]);
 
   const s = (subs || [])[0];
-  const wa = `https://wa.me/${WA_ELEGIBLE}?text=` + encodeURIComponent(`Hola Elegible, soy ${perfil.nombre} (${usuario.email}). Ya pagué y quiero activar mi cuenta.`);
+  const porWa = esWa(usuario.email) ? (await sb.rpc('mi_entrada_wa')).data : null;   // entró con su WhatsApp
+  tarjetaCorreo(sb, $, esc, s ? porWa : null);
+  const wa = `https://wa.me/${WA_ELEGIBLE}?text=` + encodeURIComponent(`Hola Elegible, soy ${perfil.nombre}${esWa(usuario.email) ? '' : ' (' + usuario.email + ')'}. Ya pagué y quiero activar mi cuenta.`);
   const elige = `<h2>Elige tu diagnóstico<span class="dot">.</span></h2>
        <p class="muted small">Es gratis. Al terminar, tu resultado aparece aquí.</p>
        <a class="ruta" href="${DIAGNOSTICO_URL}?src=${SRC_ELIGE()}" data-dx="pgn"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/></svg></span><span class="txt"><b>Procuraduría</b><span>Concurso de méritos. Empiezas con 12 preguntas.</span><span class="meta"><em>Gratis</em><em class="oro">10 min</em></span></span><i aria-hidden="true">›</i></a>
@@ -289,7 +293,11 @@ async function pintarInicio() {
   experiencia();
 
   const d = (diag || [])[0];
-  if (d && d.puntaje_por_eje) {
+  if (d && porWa && porWa.aciertos != null) {   // primer resultado de 6 preguntas: no se muestra como puntaje sobre 100
+    $('c-diag').innerHTML = `<h2>Tu primer resultado<span class="dot">.</span></h2><p class="muted small">Hecho el ${new Date(d.creado).toLocaleDateString('es-CO', { day: 'numeric', month: 'long' })}</p>
+      <p>Acertaste <b>${porWa.aciertos} de 6</b> preguntas. Con tu práctica diaria vas a ver cómo te va en cada área.</p>`;
+    $('c-diag').classList.remove('hidden');
+  } else if (d && d.puntaje_por_eje) {
     const ejes = Object.entries(d.puntaje_por_eje).sort((a, b) => a[1] - b[1]);
     $('c-diag').innerHTML = `<h2>Tu diagnóstico<span class="dot">.</span></h2>
       <p class="muted small">Hecho el ${new Date(d.creado).toLocaleDateString('es-CO', { day: 'numeric', month: 'long' })}</p>
@@ -301,7 +309,7 @@ async function pintarInicio() {
 
 // ---------- Perfil ----------
 $('go-perfil').addEventListener('click', () => {
-  $('p-correo').textContent = 'Correo de acceso: ' + usuario.email;
+  $('p-correo').textContent = esWa(usuario.email) ? 'Entras con tu WhatsApp. Si cierras la sesión, escríbele ENTRAR a Eli y te envía un enlace.' : 'Correo de acceso: ' + usuario.email;
   $('p-nombre').value = perfil.nombre || '';
   $('p-wa').value = (perfil.whatsapp || '').replace(/^57/, '');
   $('p-min').value = String(perfil.minutos_diarios || 30);
@@ -343,7 +351,7 @@ const fecha = d => new Date(d + (String(d).length === 10 ? 'T00:00' : '')).toLoc
 async function pintarActivaciones() {
   const { data, error: err } = await sb.rpc('admin_ultimas');
   if (err) { $('a-lista').innerHTML = '<p class="err">No se pudo cargar la lista.</p>'; return; }
-  $('a-lista').innerHTML = data.length ? data.map(a => `<div class="act"><b>${esc(a.nombre || a.correo)}</b> · ${esc(a.correo)}<br>
+  $('a-lista').innerHTML = data.length ? data.map(a => `<div class="act"><b>${esc(a.nombre || a.correo)}</b> · ${esc(correoVisible(a.correo))}<br>
     <span class="muted">${esc(PLANES[a.plan] || a.plan)} · ${a.convocatoria_id === 'icfes-saber11' ? 'Saber 11' : 'Procuraduría'} · hasta ${fecha(a.vence)}${a.referencia_pago ? ' · ref. ' + esc(a.referencia_pago) : ''}</span><br>
     <span class="muted">Activado el ${fecha(a.creado)}</span></div>`).join('') : '<p class="muted">Aún no hay activaciones.</p>';
 }
@@ -384,6 +392,12 @@ $('volver-admin').addEventListener('click', abrirPanel);
 // ---------- Sesión ----------
 sb.auth.onAuthStateChange((evento, sesion) => {
   const nuevo = sesion?.user || null;
+  if (enlace) {   // primero se resuelve el enlace de WhatsApp; al terminar llama a alEntrar
+    const token = enlace; enlace = null; activando = true; ver('activar');
+    const alEntrar = async () => { const { data } = await sb.auth.getSession(); activando = false; usuario = data.session.user; entrar(); };
+    setTimeout(() => activar({ sb, $, esc, token, sesion, url: SB_URL, llave: SB_KEY, alEntrar }), 0);
+  }
+  if (activando) return;
   if (nuevo && (!usuario || usuario.id !== nuevo.id)) { usuario = nuevo; setTimeout(entrar, 0); }
   else if (!nuevo) { document.body.classList.toggle('linea-s11', !!document.querySelector('[data-linea=saber11][aria-pressed=true]')); usuario = null; perfil = null; $('f-codigo').classList.add('hidden'); $('f-correo').classList.remove('hidden'); ver('login'); }
 });
